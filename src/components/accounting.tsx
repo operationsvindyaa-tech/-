@@ -6,8 +6,6 @@ import type { Entry } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { format, subMonths, startOfMonth, endOfMonth, eachMonthOfInterval, startOfDay } from 'date-fns';
 import { DateRange } from 'react-day-picker';
 import { Button } from './ui/button';
@@ -15,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { Calendar } from './ui/calendar';
 import { cn } from '@/lib/utils';
+import { ScrollArea } from './ui/scroll-area';
 
 interface AccountingProps {
     entries: Entry[];
@@ -61,7 +60,7 @@ export default function Accounting({ entries }: AccountingProps) {
             if (!date?.from) return true;
             const entryDate = startOfDay(entry.date);
             const fromDate = startOfDay(date.from);
-            const toDate = date.to ? startOfDay(date.to) : fromDate;
+            const toDate = date.to ? startOfDay(date.to) : new Date();
             return entryDate >= fromDate && entryDate <= toDate;
         });
 
@@ -129,6 +128,14 @@ export default function Accounting({ entries }: AccountingProps) {
             balance: vendorSummary.reduce((sum, v) => sum + v.balance, 0),
         }
     }, [vendorSummary]);
+    
+    const monthlyTotals = useMemo(() => {
+        return {
+            revenue: monthlyPerformance.reduce((sum, m) => sum + m.revenue, 0),
+            cost: monthlyPerformance.reduce((sum, m) => sum + m.cost, 0),
+            profit: monthlyPerformance.reduce((sum, m) => sum + m.profit, 0),
+        }
+    }, [monthlyPerformance]);
 
     return (
         <div className="space-y-6">
@@ -245,19 +252,36 @@ export default function Accounting({ entries }: AccountingProps) {
                         </Popover>
                     </CardHeader>
                     <CardContent>
-                        <ChartContainer config={{}} className="h-[300px] w-full">
-                            <ResponsiveContainer>
-                                <BarChart data={monthlyPerformance}>
-                                    <CartesianGrid vertical={false} />
-                                    <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
-                                    <YAxis tickFormatter={(value) => formatCurrency(value as number).replace('₹', '₹ ')} />
-                                    <Tooltip content={<ChartTooltipContent formatter={(value) => formatCurrency(value as number)} />} />
-                                    <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={4} />
-                                    <Bar dataKey="cost" fill="hsl(var(--destructive))" radius={4} />
-                                    <Bar dataKey="profit" fill="hsl(var(--accent))" radius={4} />
-                                </BarChart>
-                            </ResponsiveContainer>
-                        </ChartContainer>
+                        <ScrollArea className="h-[300px]">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Month</TableHead>
+                                        <TableHead className="text-right">Revenue</TableHead>
+                                        <TableHead className="text-right">Cost</TableHead>
+                                        <TableHead className="text-right">Profit</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {monthlyPerformance.map(month => (
+                                        <TableRow key={month.name}>
+                                            <TableCell className="font-medium">{month.name}</TableCell>
+                                            <TableCell className="text-right">{formatCurrency(month.revenue)}</TableCell>
+                                            <TableCell className="text-right">{formatCurrency(month.cost)}</TableCell>
+                                            <TableCell className={`text-right font-semibold ${month.profit >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(month.profit)}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                                <TableFooter>
+                                     <TableRow>
+                                        <TableHead>Total</TableHead>
+                                        <TableHead className="text-right">{formatCurrency(monthlyTotals.revenue)}</TableHead>
+                                        <TableHead className="text-right">{formatCurrency(monthlyTotals.cost)}</TableHead>
+                                        <TableHead className={`text-right ${monthlyTotals.profit >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(monthlyTotals.profit)}</TableHead>
+                                    </TableRow>
+                                </TableFooter>
+                            </Table>
+                        </ScrollArea>
                     </CardContent>
                 </Card>
                 <Card>
