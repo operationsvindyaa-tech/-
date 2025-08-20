@@ -5,7 +5,7 @@ import { useState, useMemo, useRef } from "react";
 import type { Entry, EntryFormValues, Expense, Vendor } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, Landmark, Upload, Download, Wallet, Printer, Users, Camera } from "lucide-react";
+import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, Landmark, Upload, Download, Wallet, Printer, Users, Camera, MessageSquare } from "lucide-react";
 import Dashboard from "@/components/dashboard";
 import DataTable from "@/components/data-table";
 import EntryForm from "@/components/entry-form";
@@ -17,6 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import DailyExpenses from "@/components/daily-expenses";
 import VendorManagement from "@/components/vendor-management";
 import CameraEntryDialog from "@/components/camera-entry-dialog";
+import Communication from "@/components/communication";
 
 
 const initialVendors: Vendor[] = [
@@ -246,6 +247,12 @@ export default function Home() {
                 <span>Accounts</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Communication" isActive={activePage === 'communication'} onClick={() => setActivePage('communication')}>
+                <MessageSquare />
+                <span>Communication</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>
       </Sidebar>
@@ -261,6 +268,7 @@ export default function Home() {
                   {activePage === 'vendors' && 'Vendor Management'}
                   {activePage === 'daily-expenses' && 'Daily Expenses'}
                   {activePage === 'accounts' && 'Accounts'}
+                  {activePage === 'communication' && 'Communication'}
                 </h1>
               </div>
               <div className="flex items-center space-x-2">
@@ -341,6 +349,8 @@ export default function Home() {
           )}
 
           {activePage === 'accounts' && <Accounting entries={entries} expenses={expenses} />}
+
+          {activePage === 'communication' && <Communication vendors={vendors} entries={entries} />}
 
         </main>
 
