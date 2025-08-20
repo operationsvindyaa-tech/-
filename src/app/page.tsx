@@ -1,17 +1,20 @@
 
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import type { Entry, EntryFormValues } from "@/lib/types";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, Landmark } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, Landmark, Upload, Download } from "lucide-react";
 import Dashboard from "@/components/dashboard";
 import DataTable from "@/components/data-table";
 import EntryForm from "@/components/entry-form";
 import PredictDeliveryDialog from "@/components/predict-delivery-dialog";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import Accounting from "@/components/accounting";
+import * as XLSX from 'xlsx';
+import { useToast } from "@/hooks/use-toast";
+
 
 const initialEntries: Entry[] = [
   { id: '1', vendorName: 'Anand Water Supply', date: new Date('2024-07-22'), loadNumbers: 5, costPerLoad: 1200, paymentStatus: 'Paid', amountReceived: 6000, paymentReceivedDate: new Date('2024-07-22'), timings: '7:38 AM, 12:17 PM, 2:11 PM, 3:27 PM, 5:04 PM' },
@@ -32,6 +35,8 @@ export default function Home() {
   const [isPredictionOpen, setIsPredictionOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
   const [activePage, setActivePage] = useState("dashboard");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
 
   const handleOpenForm = (entry: Entry | null) => {
     setEditingEntry(entry);
@@ -61,6 +66,105 @@ export default function Home() {
   const sortedEntries = useMemo(() => {
     return [...entries].sort((a, b) => b.date.getTime() - a.date.getTime());
   }, [entries]);
+  
+  const handleDownloadExcel = () => {
+    const dataToExport = entries.map(entry => ({
+      'Date': entry.date.toLocaleDateString(),
+      'Vendor Name': entry.vendorName,
+      'Loads': entry.loadNumbers,
+      'Cost Per Load': entry.costPerLoad,
+      'Total Cost': entry.loadNumbers * entry.costPerLoad,
+      'Payment Status': entry.paymentStatus,
+      'Amount Received': entry.amountReceived,
+      'Payment Received Date': entry.paymentReceivedDate ? entry.paymentReceivedDate.toLocaleDateString() : 'N/A',
+      'Timings': entry.timings,
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Daily Log");
+    XLSX.writeFile(workbook, "VindyaaAquaServices_DailyLog.xlsx");
+    toast({ title: "Success", description: "Daily log downloaded as Excel file." });
+  };
+  
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = new Uint8Array(e.target?.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        const json: any[] = XLSX.utils.sheet_to_json(worksheet);
+
+        const newEntries: Entry[] = json.map((row, index) => {
+          // Basic validation
+          if (!row['Vendor Name'] || !row['Date'] || !row['Loads']) {
+            throw new Error(`Row ${index + 2} is missing required data.`);
+          }
+          
+          const excelDateToJSDate = (serial: number) => {
+             const utc_days  = Math.floor(serial - 25569);
+             const utc_value = utc_days * 86400;                                        
+             const date_info = new Date(utc_value * 1000);
+             return new Date(date_info.getFullYear(), date_info.getMonth(), date_info.getDate());
+          }
+          
+          let date;
+          if (typeof row['Date'] === 'number') {
+            date = excelDateToJSDate(row['Date']);
+          } else if (typeof row['Date'] === 'string') {
+            date = new Date(row['Date']);
+          } else {
+             throw new Error(`Invalid date format in row ${index + 2}.`);
+          }
+
+          if (isNaN(date.getTime())) {
+            throw new Error(`Invalid date format in row ${index + 2}: ${row['Date']}`);
+          }
+          
+          let paymentDate;
+          if (row['Payment Received Date'] && row['Payment Received Date'] !== 'N/A') {
+              if (typeof row['Payment Received Date'] === 'number') {
+                  paymentDate = excelDateToJSDate(row['Payment Received Date']);
+              } else {
+                  paymentDate = new Date(row['Payment Received Date']);
+              }
+              if(isNaN(paymentDate.getTime())) paymentDate = undefined;
+          }
+
+          return {
+            id: `uploaded-${Date.now()}-${index}`,
+            vendorName: row['Vendor Name'],
+            date: date,
+            loadNumbers: Number(row['Loads']),
+            costPerLoad: Number(row['Cost Per Load']),
+            paymentStatus: row['Payment Status'] || 'Unpaid',
+            amountReceived: row['Amount Received'] ? Number(row['Amount Received']) : undefined,
+            paymentReceivedDate: paymentDate,
+            timings: row['Timings'] || '',
+          };
+        });
+
+        setEntries(prev => [...prev, ...newEntries]);
+        toast({ title: "Success", description: "Data uploaded successfully." });
+      } catch (error: any) {
+        toast({
+          variant: "destructive",
+          title: "Upload Failed",
+          description: error.message || "An error occurred while parsing the file.",
+        });
+      } finally {
+        // Reset file input
+        if(fileInputRef.current) fileInputRef.current.value = "";
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
 
   return (
     <SidebarProvider>
@@ -126,9 +230,29 @@ export default function Home() {
           {activePage === 'daily-log' && (
             <Card className="shadow-sm">
               <CardHeader>
-                <CardTitle>
-                  Daily Log & Accounting
-                </CardTitle>
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <CardTitle>Daily Log & Accounting</CardTitle>
+                      <CardDescription>Manage, import, and export your daily water supply entries.</CardDescription>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                        <input
+                          type="file"
+                          ref={fileInputRef}
+                          className="hidden"
+                          accept=".xlsx, .xls"
+                          onChange={handleFileUpload}
+                        />
+                        <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
+                          <Upload className="mr-2 h-4 w-4" />
+                          Upload Excel
+                        </Button>
+                        <Button variant="outline" onClick={handleDownloadExcel}>
+                          <Download className="mr-2 h-4 w-4" />
+                          Download Excel
+                        </Button>
+                    </div>
+                  </div>
               </CardHeader>
               <CardContent>
                 <DataTable 
@@ -164,5 +288,3 @@ export default function Home() {
     </SidebarProvider>
   );
 }
-
-    
