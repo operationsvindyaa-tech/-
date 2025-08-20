@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 interface EntryFormProps {
   isOpen: boolean;
@@ -24,6 +25,12 @@ interface EntryFormProps {
   entry: Entry | null;
   onSubmit: (data: EntryFormValues) => void;
 }
+
+const timeEntrySchema = z.object({
+  hour: z.string().min(1, { message: "Hour is required." }),
+  minute: z.string().min(1, { message: "Minute is required." }),
+  period: z.enum(["AM", "PM"]),
+});
 
 const formSchema = z.object({
   vendorName: z.string().min(2, { message: "Vendor name must be at least 2 characters." }),
@@ -33,41 +40,27 @@ const formSchema = z.object({
   paymentStatus: z.enum(["Paid", "Unpaid", "Partially Paid"]),
   paymentReceivedDate: z.date().optional(),
   amountReceived: z.coerce.number().optional(),
-  timings: z.array(z.object({ value: z.string() })).min(1, { message: "At least one loading time is required." }),
+  timings: z.array(timeEntrySchema).min(1, { message: "At least one loading time is required." }),
 });
 
 type FormSchemaType = z.infer<typeof formSchema>;
 
-const formatTimeToAMPM = (time: string): string => {
-    if (!time) return '';
-    const [hours, minutes] = time.split(':');
-    let h = parseInt(hours, 10);
-    const ampm = h >= 12 ? 'PM' : 'AM';
-    h = h % 12;
-    h = h ? h : 12; // the hour '0' should be '12'
-    return `${h}:${minutes} ${ampm}`;
-};
-
-const formatAMPMToTime = (ampmTime: string): string => {
-    if (!ampmTime) return '';
+const formatAMPMToTimeParts = (ampmTime: string): { hour: string; minute: string; period: 'AM' | 'PM' } => {
+    if (!ampmTime) return { hour: '01', minute: '00', period: 'AM' };
     const match = ampmTime.match(/(\d+):(\d+)\s*(AM|PM)/i);
-    if (!match) return '';
+    if (!match) return { hour: '01', minute: '00', period: 'AM' };
 
     let [, hours, minutes, period] = match;
-    let h = parseInt(hours, 10);
-
-    if (period.toUpperCase() === 'PM' && h < 12) {
-        h += 12;
-    } else if (period.toUpperCase() === 'AM' && h === 12) {
-        h = 0;
-    }
-
-    const hh = h.toString().padStart(2, '0');
-    const mm = minutes.padStart(2, '0');
-
-    return `${hh}:${mm}`;
+    
+    return {
+        hour: parseInt(hours, 10).toString().padStart(2, '0'),
+        minute: minutes,
+        period: period.toUpperCase() as 'AM' | 'PM',
+    };
 };
 
+const hoursOptions = Array.from({ length: 12 }, (_, i) => (i + 1).toString().padStart(2, '0'));
+const minutesOptions = Array.from({ length: 60 }, (_, i) => i.toString().padStart(2, '0'));
 
 export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryFormProps) {
   const form = useForm<FormSchemaType>({
@@ -78,7 +71,7 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
       loadNumbers: 1,
       costPerLoad: 1000,
       paymentStatus: 'Unpaid',
-      timings: [{ value: '' }],
+      timings: [{ hour: '08', minute: '00', period: 'AM' }],
     },
   });
 
@@ -91,7 +84,7 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
     if (entry) {
       form.reset({
         ...entry,
-        timings: entry.timings.split(',').map(t => ({ value: formatAMPMToTime(t.trim()) })),
+        timings: entry.timings.split(',').map(t => formatAMPMToTimeParts(t.trim())),
         paymentReceivedDate: entry.paymentReceivedDate || undefined,
         amountReceived: entry.amountReceived || undefined,
       });
@@ -104,7 +97,7 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
         paymentStatus: 'Unpaid',
         paymentReceivedDate: undefined,
         amountReceived: undefined,
-        timings: [{ value: '' }],
+        timings: [{ hour: '08', minute: '00', period: 'AM' }],
       });
     }
   }, [entry, isOpen, form]);
@@ -122,7 +115,7 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
   const showPaymentFields = watchPaymentStatus === 'Paid' || watchPaymentStatus === 'Partially Paid';
 
   const handleFormSubmit = (data: FormSchemaType) => {
-    const timingsString = data.timings.map(t => formatTimeToAMPM(t.value)).filter(Boolean).join(', ');
+    const timingsString = data.timings.map(t => `${t.hour}:${t.minute} ${t.period}`).filter(Boolean).join(', ');
     onSubmit({
       ...data,
       timings: timingsString,
@@ -189,37 +182,76 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
                 </div>
 
                 <FormItem>
-                  <FormLabel>Loading Times</FormLabel>
-                  <div className="space-y-2">
-                    {fields.map((field, index) => (
-                      <FormField
-                        key={field.id}
-                        control={form.control}
-                        name={`timings.${index}.value`}
-                        render={({ field }) => (
-                          <FormItem className="flex items-center space-x-2">
-                            <FormControl>
-                              <Input type="time" {...field} />
-                            </FormControl>
-                            <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={fields.length <= 1}>
+                    <FormLabel>Loading Times</FormLabel>
+                    <div className="space-y-2">
+                        {fields.map((field, index) => (
+                        <div key={field.id} className="flex items-center space-x-2">
+                            <FormField
+                                control={form.control}
+                                name={`timings.${index}.hour`}
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <Select onValueChange={field.onChange} value={field.value}>
+                                            <FormControl>
+                                                <SelectTrigger><SelectValue/></SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                                {hoursOptions.map(h => <SelectItem key={h} value={h}>{h}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name={`timings.${index}.minute`}
+                                render={({ field }) => (
+                                    <FormItem>
+                                         <Select onValueChange={field.onChange} value={field.value}>
+                                            <FormControl>
+                                                <SelectTrigger><SelectValue/></SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                                {minutesOptions.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name={`timings.${index}.period`}
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <Select onValueChange={field.onChange} value={field.value}>
+                                            <FormControl>
+                                                <SelectTrigger><SelectValue/></SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                                <SelectItem value="AM">AM</SelectItem>
+                                                <SelectItem value="PM">PM</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </FormItem>
+                                )}
+                            />
+                             <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={fields.length <= 1}>
                               <Trash2 className="h-4 w-4 text-destructive" />
                             </Button>
-                          </FormItem>
-                        )}
-                      />
-                    ))}
-                  </div>
-                   <Button
+                        </div>
+                        ))}
+                    </div>
+                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
                       className="mt-2"
-                      onClick={() => append({ value: "" })}
+                      onClick={() => append({ hour: '08', minute: '00', period: 'AM' })}
                     >
                       <PlusCircle className="mr-2 h-4 w-4" />
                       Add Time
                     </Button>
-                  <FormMessage>{form.formState.errors.timings?.root?.message}</FormMessage>
+                  <FormMessage>{form.formState.errors.timings?.message || form.formState.errors.timings?.root?.message}</FormMessage>
                 </FormItem>
                 
                 <FormField control={form.control} name="paymentStatus" render={({ field }) => (
