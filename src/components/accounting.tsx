@@ -3,17 +3,19 @@
 
 import { useMemo, useState } from 'react';
 import type { Entry } from '@/lib/types';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { format, subMonths, startOfMonth, endOfMonth, eachMonthOfInterval, startOfDay } from 'date-fns';
 import { DateRange } from 'react-day-picker';
 import { Button } from './ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
-import { ArrowUpDown, Calendar as CalendarIcon } from 'lucide-react';
+import { ArrowUpDown, Calendar as CalendarIcon, PieChartIcon } from 'lucide-react';
 import { Calendar } from './ui/calendar';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from './ui/scroll-area';
+import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { ChartContainer, ChartTooltipContent } from './ui/chart';
 
 interface AccountingProps {
     entries: Entry[];
@@ -30,6 +32,13 @@ type VendorSummaryItem = {
     balance: number;
 };
 type VendorSortKey = keyof VendorSummaryItem;
+
+const PIVOT_CHART_COLORS = {
+  Paid: "hsl(var(--chart-2))",
+  Unpaid: "hsl(var(--destructive))",
+  "Partially Paid": "hsl(var(--chart-4))",
+};
+
 
 export default function Accounting({ entries }: AccountingProps) {
     const defaultDateRange: DateRange = {
@@ -58,6 +67,10 @@ export default function Accounting({ entries }: AccountingProps) {
         recentTransactions,
         monthlyPerformance,
         vendorSummary,
+        totalLoadNumbers,
+        partiallyPaidCost,
+        unpaidCost,
+        pivotChartData,
     } = useMemo(() => {
         const revenue = entries.reduce((sum, entry) => sum + (entry.amountReceived || 0), 0);
         const cost = entries.reduce((sum, entry) => sum + (entry.loadNumbers * entry.costPerLoad), 0);
@@ -133,6 +146,18 @@ export default function Accounting({ entries }: AccountingProps) {
             return sortDirection === 'desc' ? comparison * -1 : comparison;
         });
 
+        const totalLoads = entries.reduce((sum, e) => sum + e.loadNumbers, 0);
+
+        const pivotDataByStatus = entries.reduce((acc, entry) => {
+            const status = entry.paymentStatus;
+            if(!acc[status]) {
+                acc[status] = { totalCost: 0, totalLoads: 0 };
+            }
+            acc[status].totalCost += entry.loadNumbers * entry.costPerLoad;
+            acc[status].totalLoads += entry.loadNumbers;
+            return acc;
+        }, {} as Record<string, { totalCost: number, totalLoads: number }>);
+
 
         return {
             totalRevenue: revenue,
@@ -142,6 +167,10 @@ export default function Accounting({ entries }: AccountingProps) {
             recentTransactions: recent,
             monthlyPerformance: monthlyData,
             vendorSummary: summary,
+            totalLoadNumbers: totalLoads,
+            partiallyPaidCost: pivotDataByStatus['Partially Paid']?.totalCost || 0,
+            unpaidCost: pivotDataByStatus['Unpaid']?.totalCost || 0,
+            pivotChartData: Object.entries(pivotDataByStatus).map(([name, value]) => ({ name, value: value.totalCost })),
         };
     }, [entries, date, sortKey, sortDirection]);
 
@@ -206,6 +235,65 @@ export default function Accounting({ entries }: AccountingProps) {
                     </CardContent>
                 </Card>
             </div>
+            
+            <Card>
+                <CardHeader>
+                    <CardTitle>Pivot Summary</CardTitle>
+                    <CardDescription>A high-level overview of operational metrics.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                        <Card className="bg-muted/50">
+                            <CardHeader>
+                                <CardTitle className="text-base">Total Loads Supplied</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <p className="text-2xl font-bold">{totalLoadNumbers.toLocaleString()}</p>
+                            </CardContent>
+                        </Card>
+                         <Card className="bg-muted/50">
+                            <CardHeader>
+                                <CardTitle className="text-base">Partially Paid Cost</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <p className="text-2xl font-bold">{formatCurrency(partiallyPaidCost)}</p>
+                            </CardContent>
+                        </Card>
+                         <Card className="bg-muted/50">
+                            <CardHeader>
+                                <CardTitle className="text-base">Unpaid Cost</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <p className="text-2xl font-bold text-destructive">{formatCurrency(unpaidCost)}</p>
+                            </CardContent>
+                        </Card>
+                         <Card className="bg-muted/50 row-span-2">
+                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                <CardTitle className="text-base font-medium">Cost by Payment Status</CardTitle>
+                                <PieChartIcon className="h-4 w-4 text-muted-foreground" />
+                            </CardHeader>
+                            <CardContent>
+                               <ChartContainer config={{}} className="h-[150px] w-full">
+                                    <ResponsiveContainer>
+                                        <PieChart>
+                                            <Tooltip
+                                                cursor={false}
+                                                content={<ChartTooltipContent hideLabel />}
+                                            />
+                                            <Pie data={pivotChartData} dataKey="value" nameKey="name" innerRadius={40} strokeWidth={5}>
+                                                {pivotChartData.map((entry) => (
+                                                <Cell key={entry.name} fill={PIVOT_CHART_COLORS[entry.name as keyof typeof PIVOT_CHART_COLORS]} />
+                                                ))}
+                                            </Pie>
+                                            <Legend/>
+                                        </PieChart>
+                                    </ResponsiveContainer>
+                                </ChartContainer>
+                            </CardContent>
+                        </Card>
+                    </div>
+                </CardContent>
+            </Card>
 
             <div className="grid gap-6 lg:grid-cols-2">
                 <Card className="lg:col-span-2">
