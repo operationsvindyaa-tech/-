@@ -2,7 +2,7 @@ export type PaymentStatus = "Paid" | "Unpaid" | "Partially Paid";
 
 export interface Entry {
   id: string;
-  partyName: string;
+  vendorName: string;
   date: Date;
   loadNumbers: number;
   costPerLoad: number;
@@ -13,7 +13,7 @@ export interface Entry {
 }
 
 export interface EntryFormValues {
-  partyName: string;
+  vendorName: string;
   date: Date;
   loadNumbers: number;
   costPerLoad: number;

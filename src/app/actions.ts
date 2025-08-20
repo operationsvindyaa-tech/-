@@ -6,7 +6,7 @@ export async function runPrediction(entries: Entry[], forecastDays: number) {
   try {
     const historicalData = entries
       .sort((a, b) => a.date.getTime() - b.date.getTime()) // Sort chronologically
-      .map(e => `Date: ${e.date.toISOString().split('T')[0]}, Party: ${e.partyName}, Loads: ${e.loadNumbers}, Timings: "${e.timings}"`)
+      .map(e => `Date: ${e.date.toISOString().split('T')[0]}, Vendor: ${e.vendorName}, Loads: ${e.loadNumbers}, Timings: "${e.timings}"`)
       .join('\n');
     
     if (!historicalData) {

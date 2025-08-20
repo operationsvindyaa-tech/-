@@ -43,9 +43,9 @@ export default function PredictDeliveryDialog({ isOpen, setIsOpen, entries }: Pr
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Predict Future Deliveries</DialogTitle>
+          <DialogTitle>Predict Future Loadings</DialogTitle>
           <DialogDescription>
-            Use historical data to forecast water delivery amounts and times for the upcoming days.
+            Use historical data to forecast water loading amounts and times for the upcoming days.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">

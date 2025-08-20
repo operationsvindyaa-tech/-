@@ -19,7 +19,7 @@ interface DataTableProps {
 type SortKey = keyof Entry | null;
 
 export default function DataTable({ entries, onEdit, onDelete }: DataTableProps) {
-  const [filterParty, setFilterParty] = useState("");
+  const [filterVendor, setFilterVendor] = useState("");
   const [filterStatus, setFilterStatus] = useState<PaymentStatus | "all">("all");
   const [sortKey, setSortKey] = useState<SortKey>('date');
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
@@ -36,8 +36,8 @@ export default function DataTable({ entries, onEdit, onDelete }: DataTableProps)
   const sortedAndFilteredEntries = useMemo(() => {
     let result = [...entries];
 
-    if (filterParty) {
-      result = result.filter(e => e.partyName.toLowerCase().includes(filterParty.toLowerCase()));
+    if (filterVendor) {
+      result = result.filter(e => e.vendorName.toLowerCase().includes(filterVendor.toLowerCase()));
     }
 
     if (filterStatus !== "all") {
@@ -61,7 +61,7 @@ export default function DataTable({ entries, onEdit, onDelete }: DataTableProps)
     }
 
     return result;
-  }, [entries, filterParty, filterStatus, sortKey, sortDirection]);
+  }, [entries, filterVendor, filterStatus, sortKey, sortDirection]);
 
   const getStatusBadgeVariant = (status: PaymentStatus) => {
     switch (status) {
@@ -78,9 +78,9 @@ export default function DataTable({ entries, onEdit, onDelete }: DataTableProps)
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <Input
-          placeholder="Filter by party name..."
-          value={filterParty}
-          onChange={(e) => setFilterParty(e.target.value)}
+          placeholder="Filter by vendor name..."
+          value={filterVendor}
+          onChange={(e) => setFilterVendor(e.target.value)}
           className="max-w-sm"
         />
         <Select value={filterStatus} onValueChange={(value: PaymentStatus | "all") => setFilterStatus(value)}>
@@ -100,8 +100,8 @@ export default function DataTable({ entries, onEdit, onDelete }: DataTableProps)
           <TableHeader>
             <TableRow>
               <TableHead>
-                <Button variant="ghost" onClick={() => handleSort('partyName')}>
-                  Party Name <ArrowUpDown className="ml-2 h-4 w-4" />
+                <Button variant="ghost" onClick={() => handleSort('vendorName')}>
+                  Vendor Name <ArrowUpDown className="ml-2 h-4 w-4" />
                 </Button>
               </TableHead>
               <TableHead>
@@ -118,7 +118,7 @@ export default function DataTable({ entries, onEdit, onDelete }: DataTableProps)
           <TableBody>
             {sortedAndFilteredEntries.map((entry) => (
               <TableRow key={entry.id}>
-                <TableCell className="font-medium">{entry.partyName}</TableCell>
+                <TableCell className="font-medium">{entry.vendorName}</TableCell>
                 <TableCell>{entry.date.toLocaleDateString()}</TableCell>
                 <TableCell className="text-right">{entry.loadNumbers}</TableCell>
                 <TableCell className="text-right">

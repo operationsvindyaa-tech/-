@@ -25,21 +25,21 @@ interface EntryFormProps {
 }
 
 const formSchema = z.object({
-  partyName: z.string().min(2, { message: "Party name must be at least 2 characters." }),
+  vendorName: z.string().min(2, { message: "Vendor name must be at least 2 characters." }),
   date: z.date({ required_error: "A date is required." }),
   loadNumbers: z.coerce.number().min(1, { message: "At least one load is required." }),
   costPerLoad: z.coerce.number().min(1, { message: "Cost must be a positive number." }),
   paymentStatus: z.enum(["Paid", "Unpaid", "Partially Paid"]),
   paymentReceivedDate: z.date().optional(),
   amountReceived: z.coerce.number().optional(),
-  timings: z.string().min(1, { message: "Timings are required." }),
+  timings: z.string().min(1, { message: "Loading times are required." }),
 });
 
 export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryFormProps) {
   const form = useForm<EntryFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      partyName: '',
+      vendorName: '',
       date: new Date(),
       loadNumbers: 1,
       costPerLoad: 1000,
@@ -57,7 +57,7 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
       });
     } else {
       form.reset({
-        partyName: '',
+        vendorName: '',
         date: new Date(),
         loadNumbers: 1,
         costPerLoad: 1000,
@@ -89,10 +89,10 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField control={form.control} name="partyName" render={({ field }) => (
+            <FormField control={form.control} name="vendorName" render={({ field }) => (
               <FormItem>
-                <FormLabel>Party Name</FormLabel>
-                <FormControl><Input placeholder="e.g., Hotel Grand" {...field} /></FormControl>
+                <FormLabel>Vendor Name</FormLabel>
+                <FormControl><Input placeholder="e.g., Anand Water Supply" {...field} /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -120,14 +120,14 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
             <div className="grid grid-cols-2 gap-4">
               <FormField control={form.control} name="loadNumbers" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>No. of Loads</FormLabel>
+                  <FormLabel>Load No.</FormLabel>
                   <FormControl><Input type="number" {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
               <FormField control={form.control} name="costPerLoad" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Cost per Load</FormLabel>
+                  <FormLabel>Per Load Cost</FormLabel>
                   <FormControl><Input type="number" {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
@@ -140,7 +140,7 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
 
             <FormField control={form.control} name="timings" render={({ field }) => (
               <FormItem>
-                <FormLabel>Load Timings</FormLabel>
+                <FormLabel>Loading Time</FormLabel>
                 <FormControl><Textarea placeholder="e.g., 9 AM, 2 PM, 6 PM" {...field} /></FormControl>
                 <FormMessage />
               </FormItem>
@@ -167,14 +167,14 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
               <div className="grid grid-cols-2 gap-4">
                 <FormField control={form.control} name="amountReceived" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Amount Received</FormLabel>
+                    <FormLabel>Amount Rec.</FormLabel>
                     <FormControl><Input type="number" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="paymentReceivedDate" render={({ field }) => (
                   <FormItem className="flex flex-col">
-                    <FormLabel>Payment Date</FormLabel>
+                    <FormLabel>Payment Recd. Date</FormLabel>
                     <Popover>
                       <PopoverTrigger asChild>
                         <FormControl>
