@@ -10,7 +10,7 @@ import { format, subMonths, startOfMonth, endOfMonth, eachMonthOfInterval, start
 import { DateRange } from 'react-day-picker';
 import { Button } from './ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
-import { Calendar as CalendarIcon } from 'lucide-react';
+import { ArrowUpDown, Calendar as CalendarIcon } from 'lucide-react';
 import { Calendar } from './ui/calendar';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from './ui/scroll-area';
@@ -23,13 +23,32 @@ const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 }).format(amount);
 };
 
+type VendorSummaryItem = {
+    name: string;
+    totalCost: number;
+    amountPaid: number;
+    balance: number;
+};
+type VendorSortKey = keyof VendorSummaryItem;
+
 export default function Accounting({ entries }: AccountingProps) {
     const defaultDateRange: DateRange = {
         from: startOfMonth(subMonths(new Date(), 5)),
         to: new Date(),
     };
     const [date, setDate] = useState<DateRange | undefined>(defaultDateRange);
+    const [sortKey, setSortKey] = useState<VendorSortKey>('name');
+    const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
+
+    const handleSort = (key: VendorSortKey) => {
+        if (sortKey === key) {
+            setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+        } else {
+            setSortKey(key);
+            setSortDirection('asc');
+        }
+    };
 
     const { 
         totalRevenue,
@@ -93,12 +112,26 @@ export default function Accounting({ entries }: AccountingProps) {
             return acc;
         }, {} as Record<string, { totalCost: number, amountPaid: number }>);
 
-        const summary = Object.entries(vendors).map(([name, data]) => ({
+        const summary: VendorSummaryItem[] = Object.entries(vendors).map(([name, data]) => ({
             name,
             totalCost: data.totalCost,
             amountPaid: data.amountPaid,
             balance: data.totalCost - data.amountPaid,
         }));
+
+        summary.sort((a, b) => {
+            const aValue = a[sortKey];
+            const bValue = b[sortKey];
+
+            let comparison = 0;
+            if (aValue > bValue) {
+                comparison = 1;
+            } else if (aValue < bValue) {
+                comparison = -1;
+            }
+
+            return sortDirection === 'desc' ? comparison * -1 : comparison;
+        });
 
 
         return {
@@ -110,7 +143,7 @@ export default function Accounting({ entries }: AccountingProps) {
             monthlyPerformance: monthlyData,
             vendorSummary: summary,
         };
-    }, [entries, date]);
+    }, [entries, date, sortKey, sortDirection]);
 
     const getStatusBadgeVariant = (status: string) => {
         switch (status) {
@@ -183,10 +216,26 @@ export default function Accounting({ entries }: AccountingProps) {
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Vendor Name</TableHead>
-                                    <TableHead className="text-right">Total Cost</TableHead>
-                                    <TableHead className="text-right">Amount Paid</TableHead>
-                                    <TableHead className="text-right">Balance Payment</TableHead>
+                                    <TableHead>
+                                        <Button variant="ghost" onClick={() => handleSort('name')}>
+                                            Vendor Name <ArrowUpDown className="ml-2 h-4 w-4" />
+                                        </Button>
+                                    </TableHead>
+                                    <TableHead className="text-right">
+                                        <Button variant="ghost" onClick={() => handleSort('totalCost')}>
+                                            Total Cost <ArrowUpDown className="ml-2 h-4 w-4" />
+                                        </Button>
+                                    </TableHead>
+                                    <TableHead className="text-right">
+                                         <Button variant="ghost" onClick={() => handleSort('amountPaid')}>
+                                            Amount Paid <ArrowUpDown className="ml-2 h-4 w-4" />
+                                        </Button>
+                                    </TableHead>
+                                    <TableHead className="text-right">
+                                        <Button variant="ghost" onClick={() => handleSort('balance')}>
+                                            Balance Payment <ArrowUpDown className="ml-2 h-4 w-4" />
+                                        </Button>
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
