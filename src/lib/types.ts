@@ -22,3 +22,20 @@ export interface EntryFormValues {
   amountReceived?: number;
   timings: string;
 }
+
+export type ExpenseCategory = "Rent" | "Electricity" | "Salaries" | "Maintenance" | "Office Supplies" | "Other";
+
+export interface Expense {
+  id: string;
+  date: Date;
+  category: ExpenseCategory;
+  description: string;
+  amount: number;
+}
+
+export interface ExpenseFormValues {
+  date: Date;
+  category: ExpenseCategory;
+  description: string;
+  amount: number;
+}

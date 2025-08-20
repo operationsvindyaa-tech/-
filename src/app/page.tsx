@@ -2,10 +2,10 @@
 "use client";
 
 import { useState, useMemo, useRef } from "react";
-import type { Entry, EntryFormValues } from "@/lib/types";
+import type { Entry, EntryFormValues, Expense } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, Landmark, Upload, Download } from "lucide-react";
+import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, Landmark, Upload, Download, Wallet } from "lucide-react";
 import Dashboard from "@/components/dashboard";
 import DataTable from "@/components/data-table";
 import EntryForm from "@/components/entry-form";
@@ -14,6 +14,7 @@ import { Sidebar, SidebarContent, SidebarHeader, SidebarInset, SidebarMenu, Side
 import Accounting from "@/components/accounting";
 import * as XLSX from 'xlsx';
 import { useToast } from "@/hooks/use-toast";
+import DailyExpenses from "@/components/daily-expenses";
 
 
 const initialEntries: Entry[] = [
@@ -29,8 +30,16 @@ const initialEntries: Entry[] = [
   { id: '10', vendorName: 'Anand Water Supply', date: new Date('2024-07-18'), loadNumbers: 5.5, costPerLoad: 1200, paymentStatus: 'Paid', amountReceived: 6600, paymentReceivedDate: new Date('2024-07-18'), timings: '9:00 AM, 11:00 AM, 1:00 PM, 3:00 PM, 5:00 PM, 6:00PM' },
 ];
 
+const initialExpenses: Expense[] = [
+  { id: 'exp1', date: new Date('2024-07-22'), category: 'Office Supplies', description: 'Printer paper and ink', amount: 2500 },
+  { id: 'exp2', date: new Date('2024-07-20'), category: 'Maintenance', description: 'Tanker tire repair', amount: 8000 },
+  { id: 'exp3', date: new Date('2024-07-15'), category: 'Electricity', description: 'Monthly electricity bill', amount: 15000 },
+];
+
+
 export default function Home() {
   const [entries, setEntries] = useState<Entry[]>(initialEntries);
+  const [expenses, setExpenses] = useState<Expense[]>(initialExpenses);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isPredictionOpen, setIsPredictionOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
@@ -190,6 +199,12 @@ export default function Home() {
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Daily Expenses" isActive={activePage === 'daily-expenses'} onClick={() => setActivePage('daily-expenses')}>
+                <Wallet />
+                <span>Daily Expenses</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
               <SidebarMenuButton tooltip="Accounts" isActive={activePage === 'accounts'} onClick={() => setActivePage('accounts')}>
                 <Landmark />
                 <span>Accounts</span>
@@ -207,6 +222,7 @@ export default function Home() {
                 <h1 className="text-2xl font-bold text-foreground">
                   {activePage === 'dashboard' && 'Dashboard'}
                   {activePage === 'daily-log' && 'Daily Log'}
+                  {activePage === 'daily-expenses' && 'Daily Expenses'}
                   {activePage === 'accounts' && 'Accounts'}
                 </h1>
               </div>
@@ -262,6 +278,13 @@ export default function Home() {
                 />
               </CardContent>
             </Card>
+          )}
+
+          {activePage === 'daily-expenses' && (
+            <DailyExpenses 
+              expenses={expenses}
+              setExpenses={setExpenses}
+            />
           )}
 
           {activePage === 'accounts' && <Accounting entries={entries} />}
