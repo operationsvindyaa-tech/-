@@ -38,6 +38,37 @@ const formSchema = z.object({
 
 type FormSchemaType = z.infer<typeof formSchema>;
 
+const formatTimeToAMPM = (time: string): string => {
+    if (!time) return '';
+    const [hours, minutes] = time.split(':');
+    let h = parseInt(hours, 10);
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12;
+    h = h ? h : 12; // the hour '0' should be '12'
+    return `${h}:${minutes} ${ampm}`;
+};
+
+const formatAMPMToTime = (ampmTime: string): string => {
+    if (!ampmTime) return '';
+    const match = ampmTime.match(/(\d+):(\d+)\s*(AM|PM)/i);
+    if (!match) return '';
+
+    let [, hours, minutes, period] = match;
+    let h = parseInt(hours, 10);
+
+    if (period.toUpperCase() === 'PM' && h < 12) {
+        h += 12;
+    } else if (period.toUpperCase() === 'AM' && h === 12) {
+        h = 0;
+    }
+
+    const hh = h.toString().padStart(2, '0');
+    const mm = minutes.padStart(2, '0');
+
+    return `${hh}:${mm}`;
+};
+
+
 export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryFormProps) {
   const form = useForm<FormSchemaType>({
     resolver: zodResolver(formSchema),
@@ -60,7 +91,7 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
     if (entry) {
       form.reset({
         ...entry,
-        timings: entry.timings.split(',').map(t => ({ value: t.trim() })),
+        timings: entry.timings.split(',').map(t => ({ value: formatAMPMToTime(t.trim()) })),
         paymentReceivedDate: entry.paymentReceivedDate || undefined,
         amountReceived: entry.amountReceived || undefined,
       });
@@ -91,7 +122,7 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
   const showPaymentFields = watchPaymentStatus === 'Paid' || watchPaymentStatus === 'Partially Paid';
 
   const handleFormSubmit = (data: FormSchemaType) => {
-    const timingsString = data.timings.map(t => t.value).filter(Boolean).join(', ');
+    const timingsString = data.timings.map(t => formatTimeToAMPM(t.value)).filter(Boolean).join(', ');
     onSubmit({
       ...data,
       timings: timingsString,
@@ -168,7 +199,7 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
                         render={({ field }) => (
                           <FormItem className="flex items-center space-x-2">
                             <FormControl>
-                              <Input placeholder={`Time ${index + 1}`} {...field} />
+                              <Input type="time" {...field} />
                             </FormControl>
                             <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={fields.length <= 1}>
                               <Trash2 className="h-4 w-4 text-destructive" />
@@ -184,12 +215,11 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
                       size="sm"
                       className="mt-2"
                       onClick={() => append({ value: "" })}
-                      disabled={fields.length >= 10}
                     >
                       <PlusCircle className="mr-2 h-4 w-4" />
                       Add Time
                     </Button>
-                  <FormMessage>{form.formState.errors.timings?.message}</FormMessage>
+                  <FormMessage>{form.formState.errors.timings?.root?.message}</FormMessage>
                 </FormItem>
                 
                 <FormField control={form.control} name="paymentStatus" render={({ field }) => (
