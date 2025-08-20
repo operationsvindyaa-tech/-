@@ -1,14 +1,16 @@
+
 "use client";
 
 import { useState, useMemo } from "react";
 import type { Entry, EntryFormValues } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Bot, Droplets, PlusCircle } from "lucide-react";
+import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, CircleDollarSign } from "lucide-react";
 import Dashboard from "@/components/dashboard";
 import DataTable from "@/components/data-table";
 import EntryForm from "@/components/entry-form";
 import PredictDeliveryDialog from "@/components/predict-delivery-dialog";
+import { Sidebar, SidebarContent, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 
 const initialEntries: Entry[] = [
   { id: '1', vendorName: 'Anand Water Supply', date: new Date('2024-07-22'), loadNumbers: 5, costPerLoad: 1200, paymentStatus: 'Paid', amountReceived: 6000, paymentReceivedDate: new Date('2024-07-22'), timings: '7:38 AM, 12:17 PM, 2:11 PM, 3:27 PM, 5:04 PM' },
@@ -28,6 +30,7 @@ export default function Home() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isPredictionOpen, setIsPredictionOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
+  const [activePage, setActivePage] = useState("dashboard");
 
   const handleOpenForm = (entry: Entry | null) => {
     setEditingEntry(entry);
@@ -59,61 +62,110 @@ export default function Home() {
   }, [entries]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm border-b">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center space-x-2">
-              <Droplets className="h-8 w-8 text-primary" />
-              <h1 className="text-2xl font-bold text-foreground">AquaTrack</h1>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Button variant="outline" onClick={() => setIsPredictionOpen(true)}>
-                <Bot className="mr-2 h-4 w-4" />
-                Predict Loading
-              </Button>
-              <Button onClick={() => handleOpenForm(null)}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                New Entry
-              </Button>
+    <SidebarProvider>
+      <Sidebar>
+        <SidebarHeader>
+          <div className="flex items-center space-x-2 px-2">
+            <Droplets className="h-8 w-8 text-primary" />
+            <h1 className="text-2xl font-bold text-foreground">AquaTrack</h1>
+          </div>
+        </SidebarHeader>
+        <SidebarContent>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Dashboard" isActive={activePage === 'dashboard'} onClick={() => setActivePage('dashboard')}>
+                <LayoutDashboard />
+                <span>Dashboard</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Daily Log" isActive={activePage === 'daily-log'} onClick={() => setActivePage('daily-log')}>
+                <Book />
+                <span>Daily Log</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Accounting" isActive={activePage === 'accounting'} onClick={() => setActivePage('accounting')}>
+                <CircleDollarSign />
+                <span>Accounting</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarContent>
+      </Sidebar>
+      <SidebarInset>
+        <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm border-b">
+          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-between h-16">
+              <div className="flex items-center space-x-2">
+                <SidebarTrigger className="md:hidden" />
+                <h1 className="text-2xl font-bold text-foreground">
+                  {activePage === 'dashboard' && 'Dashboard'}
+                  {activePage === 'daily-log' && 'Daily Log'}
+                  {activePage === 'accounting' && 'Accounting'}
+                </h1>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Button variant="outline" onClick={() => setIsPredictionOpen(true)}>
+                  <Bot className="mr-2 h-4 w-4" />
+                  Predict Loading
+                </Button>
+                <Button onClick={() => handleOpenForm(null)}>
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  New Entry
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="flex-grow container mx-auto p-4 sm:p-6 lg:p-8 space-y-8">
-        <Dashboard entries={entries} />
+        <main className="flex-grow container mx-auto p-4 sm:p-6 lg:p-8 space-y-8">
+          {activePage === 'dashboard' && <Dashboard entries={entries} />}
+          
+          {(activePage === 'daily-log' || activePage === 'accounting') && (
+            <Card className="shadow-sm">
+              <CardHeader>
+                <CardTitle>
+                  {activePage === 'daily-log' && 'Daily Log Entries'}
+                  {activePage === 'accounting' && 'Accounting Entries'}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <DataTable 
+                  entries={sortedEntries} 
+                  onEdit={handleOpenForm}
+                  onDelete={handleDeleteEntry}
+                />
+              </CardContent>
+            </Card>
+          )}
 
-        <Card className="shadow-sm">
-          <CardHeader>
-            <CardTitle>Vendor Loading Entries</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <DataTable 
-              entries={sortedEntries} 
-              onEdit={handleOpenForm}
-              onDelete={handleDeleteEntry}
-            />
-          </CardContent>
-        </Card>
-      </main>
+          {activePage === 'accounting' && (
+             <Card>
+                <CardHeader><CardTitle>Accounting Summary</CardTitle></CardHeader>
+                <CardContent><p>Accounting details will be displayed here.</p></CardContent>
+            </Card>
+          )}
 
-      <EntryForm
-        isOpen={isFormOpen}
-        setIsOpen={setIsFormOpen}
-        entry={editingEntry}
-        onSubmit={handleFormSubmit}
-      />
-      
-      <PredictDeliveryDialog
-        isOpen={isPredictionOpen}
-        setIsOpen={setIsPredictionOpen}
-        entries={entries}
-      />
+        </main>
 
-      <footer className="text-center p-4 text-sm text-muted-foreground">
-        Vindyaa Aqua Services
-      </footer>
-    </div>
+        <EntryForm
+          isOpen={isFormOpen}
+          setIsOpen={setIsFormOpen}
+          entry={editingEntry}
+          onSubmit={handleFormSubmit}
+        />
+        
+        <PredictDeliveryDialog
+          isOpen={isPredictionOpen}
+          setIsOpen={setIsPredictionOpen}
+          entries={entries}
+        />
+
+        <footer className="text-center p-4 text-sm text-muted-foreground">
+          Vindyaa Aqua Services
+        </footer>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }
