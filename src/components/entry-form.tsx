@@ -134,16 +134,16 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit, vendorNa
             <ScrollArea className="h-[60vh] pr-6">
               <div className="space-y-4">
                 <FormField control={form.control} name="vendorName" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Vendor Name</FormLabel>
-                    <FormControl>
-                      <Input list="vendor-names" placeholder="e.g., Anand Water Supply" {...field} />
-                    </FormControl>
-                    <datalist id="vendor-names">
-                        {vendorNames.map(name => <option key={name} value={name} />)}
-                    </datalist>
-                    <FormMessage />
-                  </FormItem>
+                    <FormItem>
+                        <FormLabel>Vendor Name</FormLabel>
+                        <FormControl>
+                             <Input list="vendor-names" placeholder="e.g., Anand Water Supply" {...field} />
+                        </FormControl>
+                        <datalist id="vendor-names">
+                            {vendorNames.map(name => <option key={name} value={name} />)}
+                        </datalist>
+                        <FormMessage />
+                    </FormItem>
                 )} />
                 
                 <FormField control={form.control} name="date" render={({ field }) => (

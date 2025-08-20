@@ -1,3 +1,4 @@
+
 export type PaymentStatus = "Paid" | "Unpaid" | "Partially Paid";
 
 export interface Entry {
@@ -38,4 +39,9 @@ export interface ExpenseFormValues {
   category: ExpenseCategory;
   description: string;
   amount: number;
+}
+
+export interface Vendor {
+  id: string;
+  name: string;
 }

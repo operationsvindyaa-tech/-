@@ -2,10 +2,10 @@
 "use client";
 
 import { useState, useMemo, useRef } from "react";
-import type { Entry, EntryFormValues, Expense } from "@/lib/types";
+import type { Entry, EntryFormValues, Expense, Vendor } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, Landmark, Upload, Download, Wallet, Printer } from "lucide-react";
+import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, Landmark, Upload, Download, Wallet, Printer, Users } from "lucide-react";
 import Dashboard from "@/components/dashboard";
 import DataTable from "@/components/data-table";
 import EntryForm from "@/components/entry-form";
@@ -15,16 +15,18 @@ import Accounting from "@/components/accounting";
 import * as XLSX from 'xlsx';
 import { useToast } from "@/hooks/use-toast";
 import DailyExpenses from "@/components/daily-expenses";
+import VendorManagement from "@/components/vendor-management";
 
 
 const initialEntries: Entry[] = [];
-
 const initialExpenses: Expense[] = [];
+const initialVendors: Vendor[] = [];
 
 
 export default function Home() {
   const [entries, setEntries] = useState<Entry[]>(initialEntries);
   const [expenses, setExpenses] = useState<Expense[]>(initialExpenses);
+  const [vendors, setVendors] = useState<Vendor[]>(initialVendors);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isPredictionOpen, setIsPredictionOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
@@ -49,6 +51,11 @@ export default function Home() {
       };
       setEntries([newEntry, ...entries]);
     }
+    // Auto-add new vendor from entry form
+    const vendorExists = vendors.some(v => v.name.toLowerCase() === data.vendorName.toLowerCase());
+    if (!vendorExists) {
+        setVendors(prev => [...prev, {id: `vendor-${Date.now()}`, name: data.vendorName}]);
+    }
     setIsFormOpen(false);
     setEditingEntry(null);
   };
@@ -59,10 +66,6 @@ export default function Home() {
 
   const sortedEntries = useMemo(() => {
     return [...entries].sort((a, b) => b.date.getTime() - a.date.getTime());
-  }, [entries]);
-
-  const vendorNames = useMemo(() => {
-    return Array.from(new Set(entries.map(e => e.vendorName)));
   }, [entries]);
   
   const handleDownloadExcel = () => {
@@ -191,6 +194,12 @@ export default function Home() {
                 <span>Daily Log</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
+             <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Vendors" isActive={activePage === 'vendors'} onClick={() => setActivePage('vendors')}>
+                <Users />
+                <span>Vendors</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton tooltip="Daily Expenses" isActive={activePage === 'daily-expenses'} onClick={() => setActivePage('daily-expenses')}>
                 <Wallet />
@@ -215,6 +224,7 @@ export default function Home() {
                 <h1 className="text-2xl font-bold text-foreground">
                   {activePage === 'dashboard' && 'Dashboard'}
                   {activePage === 'daily-log' && 'Daily Log'}
+                  {activePage === 'vendors' && 'Vendor Management'}
                   {activePage === 'daily-expenses' && 'Daily Expenses'}
                   {activePage === 'accounts' && 'Accounts'}
                 </h1>
@@ -228,10 +238,12 @@ export default function Home() {
                   <Bot className="mr-2 h-4 w-4" />
                   Predict Loading
                 </Button>
-                <Button onClick={() => handleOpenForm(null)}>
-                  <PlusCircle className="mr-2 h-4 w-4" />
-                  New Entry
-                </Button>
+                {activePage === 'daily-log' && (
+                  <Button onClick={() => handleOpenForm(null)}>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    New Entry
+                  </Button>
+                )}
               </div>
             </div>
           </div>
@@ -277,6 +289,10 @@ export default function Home() {
             </Card>
           )}
 
+          {activePage === 'vendors' && (
+            <VendorManagement vendors={vendors} setVendors={setVendors} />
+          )}
+
           {activePage === 'daily-expenses' && (
             <DailyExpenses 
               expenses={expenses}
@@ -293,7 +309,7 @@ export default function Home() {
           setIsOpen={setIsFormOpen}
           entry={editingEntry}
           onSubmit={handleFormSubmit}
-          vendorNames={vendorNames}
+          vendorNames={vendors.map(v => v.name)}
         />
         
         <PredictDeliveryDialog
