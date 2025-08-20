@@ -5,7 +5,7 @@ import { useState, useMemo, useRef } from "react";
 import type { Entry, EntryFormValues, Expense, Vendor } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, Landmark, Upload, Download, Wallet, Printer, Users } from "lucide-react";
+import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, Landmark, Upload, Download, Wallet, Printer, Users, Camera } from "lucide-react";
 import Dashboard from "@/components/dashboard";
 import DataTable from "@/components/data-table";
 import EntryForm from "@/components/entry-form";
@@ -16,6 +16,7 @@ import * as XLSX from 'xlsx';
 import { useToast } from "@/hooks/use-toast";
 import DailyExpenses from "@/components/daily-expenses";
 import VendorManagement from "@/components/vendor-management";
+import CameraEntryDialog from "@/components/camera-entry-dialog";
 
 
 const initialVendors: Vendor[] = [
@@ -45,6 +46,7 @@ export default function Home() {
   const [vendors, setVendors] = useState<Vendor[]>(initialVendors);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isPredictionOpen, setIsPredictionOpen] = useState(false);
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
   const [activePage, setActivePage] = useState("dashboard");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -54,13 +56,29 @@ export default function Home() {
     setEditingEntry(entry);
     setIsFormOpen(true);
   };
+  
+  const handleCameraCapture = (vehicleNumber: string, capturedAt: Date) => {
+    setIsCameraOpen(false); // Close camera dialog
+    // We can pre-fill more details later if needed
+    // For now, just open the form with the current time
+    const newEntryForForm: Partial<Entry> = {
+      timings: capturedAt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
+    };
+    setEditingEntry(newEntryForForm as Entry); // Cast to Entry to fit the form's expectation
+    setIsFormOpen(true);
+    toast({
+        title: "Vehicle Detected",
+        description: `Vehicle number: ${vehicleNumber}. Please complete the entry details.`
+    })
+  };
+
 
   const handleFormSubmit = (data: EntryFormValues) => {
-    if (editingEntry) {
+    if (editingEntry && editingEntry.id) {
       // Edit existing entry
       setEntries(entries.map(e => e.id === editingEntry.id ? { ...editingEntry, ...data } : e));
     } else {
-      // Add new entry
+      // Add new entry (works for both manual and camera-initiated)
       const newEntry: Entry = {
         ...data,
         id: Date.now().toString(),
@@ -255,10 +273,16 @@ export default function Home() {
                   Predict Loading
                 </Button>
                 {activePage === 'daily-log' && (
-                  <Button onClick={() => handleOpenForm(null)}>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    New Entry
-                  </Button>
+                  <>
+                    <Button variant="outline" onClick={() => setIsCameraOpen(true)}>
+                        <Camera className="mr-2 h-4 w-4" />
+                        Camera Entry
+                    </Button>
+                    <Button onClick={() => handleOpenForm(null)}>
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        New Entry
+                    </Button>
+                  </>
                 )}
               </div>
             </div>
@@ -334,6 +358,12 @@ export default function Home() {
           entries={entries}
         />
 
+        <CameraEntryDialog
+          isOpen={isCameraOpen}
+          setIsOpen={setIsCameraOpen}
+          onCapture={handleCameraCapture}
+        />
+
         <footer className="text-center p-4 text-sm text-muted-foreground no-print">
           Vindyaa Aqua Services
         </footer>
@@ -341,5 +371,3 @@ export default function Home() {
     </SidebarProvider>
   );
 }
-
-    
