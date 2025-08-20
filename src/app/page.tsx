@@ -5,12 +5,13 @@ import { useState, useMemo } from "react";
 import type { Entry, EntryFormValues } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Bot, Droplets, PlusCircle, LayoutDashboard, Book } from "lucide-react";
+import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, Landmark } from "lucide-react";
 import Dashboard from "@/components/dashboard";
 import DataTable from "@/components/data-table";
 import EntryForm from "@/components/entry-form";
 import PredictDeliveryDialog from "@/components/predict-delivery-dialog";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import Accounting from "@/components/accounting";
 
 const initialEntries: Entry[] = [
   { id: '1', vendorName: 'Anand Water Supply', date: new Date('2024-07-22'), loadNumbers: 5, costPerLoad: 1200, paymentStatus: 'Paid', amountReceived: 6000, paymentReceivedDate: new Date('2024-07-22'), timings: '7:38 AM, 12:17 PM, 2:11 PM, 3:27 PM, 5:04 PM' },
@@ -84,6 +85,12 @@ export default function Home() {
                 <span>Daily Log</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Accounts" isActive={activePage === 'accounts'} onClick={() => setActivePage('accounts')}>
+                <Landmark />
+                <span>Accounts</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>
       </Sidebar>
@@ -96,6 +103,7 @@ export default function Home() {
                 <h1 className="text-2xl font-bold text-foreground">
                   {activePage === 'dashboard' && 'Dashboard'}
                   {activePage === 'daily-log' && 'Daily Log'}
+                  {activePage === 'accounts' && 'Accounts'}
                 </h1>
               </div>
               <div className="flex items-center space-x-2">
@@ -132,6 +140,8 @@ export default function Home() {
             </Card>
           )}
 
+          {activePage === 'accounts' && <Accounting entries={entries} />}
+
         </main>
 
         <EntryForm
@@ -154,3 +164,5 @@ export default function Home() {
     </SidebarProvider>
   );
 }
+
+    
