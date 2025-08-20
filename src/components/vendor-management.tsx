@@ -30,6 +30,7 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
   const [dateOfJoining, setDateOfJoining] = useState<Date | undefined>(new Date());
   const [phoneNumber, setPhoneNumber] = useState('');
   const [contactPerson, setContactPerson] = useState('');
+  const [vehicleNumber, setVehicleNumber] = useState('');
   const { toast } = useToast();
 
   useEffect(() => {
@@ -38,11 +39,13 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
       setDateOfJoining(editingVendor.dateOfJoining);
       setPhoneNumber(editingVendor.phoneNumber);
       setContactPerson(editingVendor.contactPerson);
+      setVehicleNumber(editingVendor.vehicleNumber);
     } else {
       setVendorName('');
       setDateOfJoining(new Date());
       setPhoneNumber('');
       setContactPerson('');
+      setVehicleNumber('');
     }
   }, [editingVendor, isFormOpen]);
   
@@ -62,7 +65,7 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
     }
     
     if (editingVendor) {
-       setVendors(vendors.map(v => v.id === editingVendor.id ? { ...editingVendor, name: vendorName, dateOfJoining, phoneNumber, contactPerson } : v));
+       setVendors(vendors.map(v => v.id === editingVendor.id ? { ...editingVendor, name: vendorName, dateOfJoining, phoneNumber, contactPerson, vehicleNumber } : v));
        toast({ title: "Success", description: "Vendor details updated." });
     } else {
         const newVendor: Vendor = {
@@ -71,6 +74,7 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
           dateOfJoining: dateOfJoining,
           phoneNumber: phoneNumber,
           contactPerson: contactPerson,
+          vehicleNumber: vehicleNumber,
         };
         setVendors(prev => [...prev, newVendor]);
         toast({ title: "Success", description: "New vendor added." });
@@ -107,6 +111,7 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
             <TableHeader>
               <TableRow>
                 <TableHead>Vendor Name</TableHead>
+                <TableHead>Vehicle Number</TableHead>
                 <TableHead>Date of Joining</TableHead>
                 <TableHead>Phone Number</TableHead>
                 <TableHead>Contact Person</TableHead>
@@ -117,6 +122,7 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
               {sortedVendors.map((vendor) => (
                 <TableRow key={vendor.id}>
                   <TableCell className="font-medium">{vendor.name}</TableCell>
+                  <TableCell>{vendor.vehicleNumber}</TableCell>
                   <TableCell>{vendor.dateOfJoining.toLocaleDateString()}</TableCell>
                   <TableCell>{vendor.phoneNumber}</TableCell>
                   <TableCell>{vendor.contactPerson}</TableCell>
@@ -156,6 +162,15 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
                 value={vendorName}
                 onChange={(e) => setVendorName(e.target.value)}
                 placeholder="e.g., Reliable Water Suppliers"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="vehicle-number">Vehicle Number</Label>
+              <Input
+                id="vehicle-number"
+                value={vehicleNumber}
+                onChange={(e) => setVehicleNumber(e.target.value)}
+                placeholder="e.g., KA-01-AB-1234"
               />
             </div>
              <div className="space-y-2">
