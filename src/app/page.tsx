@@ -11,16 +11,16 @@ import EntryForm from "@/components/entry-form";
 import PredictDeliveryDialog from "@/components/predict-delivery-dialog";
 
 const initialEntries: Entry[] = [
-  { id: '1', vendorName: 'Anand Water Supply', date: new Date('2024-07-22'), loadNumbers: 5, costPerLoad: 1200, paymentStatus: 'Paid', amountReceived: 6000, paymentReceivedDate: new Date('2024-07-22'), timings: '9 AM, 2 PM, 6 PM' },
-  { id: '2', vendorName: 'Suresh Tankers', date: new Date('2024-07-22'), loadNumbers: 8, costPerLoad: 1100, paymentStatus: 'Unpaid', timings: '10 AM, 1 PM, 4 PM, 7 PM' },
-  { id: '3', vendorName: 'Krishna Water Service', date: new Date('2024-07-21'), loadNumbers: 3, costPerLoad: 1250, paymentStatus: 'Paid', amountReceived: 3750, paymentReceivedDate: new Date('2024-07-21'), timings: '11 AM' },
-  { id: '4', vendorName: 'Modern Water Supply', date: new Date('2024-07-21'), loadNumbers: 10, costPerLoad: 1000, paymentStatus: 'Partially Paid', amountReceived: 5000, paymentReceivedDate: new Date('2024-07-22'), timings: '8 AM, 12 PM, 3 PM' },
-  { id: '5', vendorName: 'Anand Water Supply', date: new Date('2024-07-20'), loadNumbers: 4, costPerLoad: 1200, paymentStatus: 'Paid', amountReceived: 4800, paymentReceivedDate: new Date('2024-07-20'), timings: '9 AM, 3 PM' },
-  { id: '6', vendorName: 'Ganga Water Suppliers', date: new Date('2024-07-20'), loadNumbers: 6, costPerLoad: 1150, paymentStatus: 'Unpaid', timings: '10 AM, 4 PM' },
-  { id: '7', vendorName: 'Suresh Tankers', date: new Date('2024-07-19'), loadNumbers: 7, costPerLoad: 1100, paymentStatus: 'Paid', amountReceived: 7700, paymentReceivedDate: new Date('2024-07-19'), timings: '10 AM, 1 PM, 4 PM' },
-  { id: '8', vendorName: 'Krishna Water Service', date: new Date('2024-07-19'), loadNumbers: 3, costPerLoad: 1250, paymentStatus: 'Paid', amountReceived: 3750, paymentReceivedDate: new Date('2024-07-19'), timings: '11 AM' },
-  { id: '9', vendorName: 'Modern Water Supply', date: new Date('2024-07-18'), loadNumbers: 12, costPerLoad: 1000, paymentStatus: 'Paid', amountReceived: 12000, paymentReceivedDate: new Date('2024-07-18'), timings: '8 AM, 11 AM, 2 PM, 5 PM' },
-  { id: '10', vendorName: 'Anand Water Supply', date: new Date('2024-07-18'), loadNumbers: 5, costPerLoad: 1200, paymentStatus: 'Paid', amountReceived: 6000, paymentReceivedDate: new Date('2024-07-18'), timings: '9 AM, 2 PM' },
+  { id: '1', vendorName: 'Anand Water Supply', date: new Date('2024-07-22'), loadNumbers: 5, costPerLoad: 1200, paymentStatus: 'Paid', amountReceived: 6000, paymentReceivedDate: new Date('2024-07-22'), timings: '7:38 AM, 12:17 PM, 2:11 PM, 3:27 PM, 5:04 PM' },
+  { id: '2', vendorName: 'Suresh Tankers', date: new Date('2024-07-22'), loadNumbers: 8, costPerLoad: 1100, paymentStatus: 'Unpaid', timings: '8:02 AM, 9:30 AM, 11:15 AM, 1:00 PM, 2:45 PM, 4:20 PM, 6:00 PM, 7:30 PM' },
+  { id: '3', vendorName: 'Krishna Water Service', date: new Date('2024-07-21'), loadNumbers: 3, costPerLoad: 1250, paymentStatus: 'Paid', amountReceived: 3750, paymentReceivedDate: new Date('2024-07-21'), timings: '11:05 AM, 2:30 PM, 5:00 PM' },
+  { id: '4', vendorName: 'Modern Water Supply', date: new Date('2024-07-21'), loadNumbers: 10, costPerLoad: 1000, paymentStatus: 'Partially Paid', amountReceived: 5000, paymentReceivedDate: new Date('2024-07-22'), timings: '8:00 AM, 9:00 AM, 10:00 AM, 11:00 AM, 12:00 PM, 2:00 PM, 3:00 PM, 4:00 PM, 5:00 PM, 6:00 PM' },
+  { id: '5', vendorName: 'Anand Water Supply', date: new Date('2024-07-20'), loadNumbers: 4, costPerLoad: 1200, paymentStatus: 'Paid', amountReceived: 4800, paymentReceivedDate: new Date('2024-07-20'), timings: '9:10 AM, 1:30 PM, 3:45 PM, 5:50 PM' },
+  { id: '6', vendorName: 'Ganga Water Suppliers', date: new Date('2024-07-20'), loadNumbers: 6, costPerLoad: 1150, paymentStatus: 'Unpaid', timings: '10:00 AM, 12:30 PM, 2:30 PM, 4:30 PM, 6:30 PM, 8:00 PM' },
+  { id: '7', vendorName: 'Suresh Tankers', date: new Date('2024-07-19'), loadNumbers: 7, costPerLoad: 1100, paymentStatus: 'Paid', amountReceived: 7700, paymentReceivedDate: new Date('2024-07-19'), timings: '9:00 AM, 10:30 AM, 12:00 PM, 1:30 PM, 3:00 PM, 4:30 PM, 6:00 PM' },
+  { id: '8', vendorName: 'Krishna Water Service', date: new Date('2024-07-19'), loadNumbers: 3, costPerLoad: 1250, paymentStatus: 'Paid', amountReceived: 3750, paymentReceivedDate: new Date('2024-07-19'), timings: '10:45 AM, 1:15 PM, 4:00 PM' },
+  { id: '9', vendorName: 'Modern Water Supply', date: new Date('2024-07-18'), loadNumbers: 12, costPerLoad: 1000, paymentStatus: 'Paid', amountReceived: 12000, paymentReceivedDate: new Date('2024-07-18'), timings: '8:30 AM, 9:30 AM, 10:30 AM, 11:30 AM, 12:30 PM, 1:30 PM, 2:30 PM, 3:30 PM, 4:30 PM, 5:30 PM, 6:30 PM, 7:30 PM' },
+  { id: '10', vendorName: 'Anand Water Supply', date: new Date('2024-07-18'), loadNumbers: 5.5, costPerLoad: 1200, paymentStatus: 'Paid', amountReceived: 6600, paymentReceivedDate: new Date('2024-07-18'), timings: '9:00 AM, 11:00 AM, 1:00 PM, 3:00 PM, 5:00 PM, 6:00PM' },
 ];
 
 export default function Home() {

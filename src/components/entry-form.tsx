@@ -27,7 +27,7 @@ interface EntryFormProps {
 const formSchema = z.object({
   vendorName: z.string().min(2, { message: "Vendor name must be at least 2 characters." }),
   date: z.date({ required_error: "A date is required." }),
-  loadNumbers: z.coerce.number().min(1, { message: "At least one load is required." }),
+  loadNumbers: z.coerce.number().min(0.1, { message: "Load number must be positive." }),
   costPerLoad: z.coerce.number().min(1, { message: "Cost must be a positive number." }),
   paymentStatus: z.enum(["Paid", "Unpaid", "Partially Paid"]),
   paymentReceivedDate: z.date().optional(),
@@ -121,7 +121,7 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
               <FormField control={form.control} name="loadNumbers" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Load No.</FormLabel>
-                  <FormControl><Input type="number" {...field} /></FormControl>
+                  <FormControl><Input type="number" step="0.1" {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
@@ -141,7 +141,7 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
             <FormField control={form.control} name="timings" render={({ field }) => (
               <FormItem>
                 <FormLabel>Loading Time</FormLabel>
-                <FormControl><Textarea placeholder="e.g., 9 AM, 2 PM, 6 PM" {...field} /></FormControl>
+                <FormControl><Textarea placeholder="e.g., 7:38 AM, 12:17 PM, 2:11 PM" {...field} /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
