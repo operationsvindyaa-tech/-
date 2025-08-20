@@ -137,13 +137,11 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit, vendorNa
                   <FormItem>
                     <FormLabel>Vendor Name</FormLabel>
                     <FormControl>
-                        <>
-                            <Input list="vendor-names" placeholder="e.g., Anand Water Supply" {...field} />
-                            <datalist id="vendor-names">
-                                {vendorNames.map(name => <option key={name} value={name} />)}
-                            </datalist>
-                        </>
+                      <Input list="vendor-names" placeholder="e.g., Anand Water Supply" {...field} />
                     </FormControl>
+                    <datalist id="vendor-names">
+                        {vendorNames.map(name => <option key={name} value={name} />)}
+                    </datalist>
                     <FormMessage />
                   </FormItem>
                 )} />
