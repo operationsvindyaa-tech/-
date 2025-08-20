@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { ScrollArea } from './ui/scroll-area';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { ChartContainer, ChartTooltipContent } from './ui/chart';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 interface AccountingProps {
     entries: Entry[];
@@ -48,7 +49,9 @@ export default function Accounting({ entries, expenses }: AccountingProps) {
     const [date, setDate] = useState<DateRange | undefined>(defaultDateRange);
     const [sortKey, setSortKey] = useState<VendorSortKey>('name');
     const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+    const [selectedVendor, setSelectedVendor] = useState<string>('all');
 
+    const vendorNames = useMemo(() => ['all', ...Array.from(new Set(entries.map(e => e.vendorName)))], [entries]);
 
     const handleSort = (key: VendorSortKey) => {
         if (sortKey === key) {
@@ -143,7 +146,11 @@ export default function Accounting({ entries, expenses }: AccountingProps) {
             return sortDirection === 'desc' ? comparison * -1 : comparison;
         });
 
-        const pivotDataByStatus = entries.reduce((acc, entry) => {
+        const pivotEntries = selectedVendor === 'all' 
+            ? entries 
+            : entries.filter(e => e.vendorName === selectedVendor);
+
+        const pivotDataByStatus = pivotEntries.reduce((acc, entry) => {
             const status = entry.paymentStatus;
             if(!acc[status]) {
                 acc[status] = { totalCost: 0, totalLoads: 0 };
@@ -154,12 +161,12 @@ export default function Accounting({ entries, expenses }: AccountingProps) {
         }, {} as Record<string, { totalCost: number, totalLoads: number }>);
 
         const calculatedPivotData = {
-            totalCost: entries.reduce((sum, e) => sum + (e.loadNumbers * e.costPerLoad), 0),
+            totalCost: pivotEntries.reduce((sum, e) => sum + (e.loadNumbers * e.costPerLoad), 0),
             fullyPaidCost: pivotDataByStatus['Paid']?.totalCost || 0,
             partiallyPaidCost: pivotDataByStatus['Partially Paid']?.totalCost || 0,
             unpaidCost: pivotDataByStatus['Unpaid']?.totalCost || 0,
 
-            totalLoadNumbers: entries.reduce((sum, e) => sum + e.loadNumbers, 0),
+            totalLoadNumbers: pivotEntries.reduce((sum, e) => sum + e.loadNumbers, 0),
             fullyPaidLoads: pivotDataByStatus['Paid']?.totalLoads || 0,
             partiallyPaidLoads: pivotDataByStatus['Partially Paid']?.totalLoads || 0,
             unpaidLoads: pivotDataByStatus['Unpaid']?.totalLoads || 0,
@@ -181,7 +188,7 @@ export default function Accounting({ entries, expenses }: AccountingProps) {
             pivotChartData: Object.entries(pivotDataByStatus).map(([name, value]) => ({ name, value: value.totalCost })),
             pnlStatement: { revenue: pnlRevenue, expenses: pnlExpenses, netProfit: pnlNetProfit },
         };
-    }, [entries, expenses, date, sortKey, sortDirection]);
+    }, [entries, expenses, date, sortKey, sortDirection, selectedVendor]);
 
     const summaryTotals = useMemo(() => {
         return {
@@ -237,9 +244,23 @@ export default function Accounting({ entries, expenses }: AccountingProps) {
             </div>
             
             <Card>
-                <CardHeader>
-                    <CardTitle>Pivot Summary</CardTitle>
-                    <CardDescription>A high-level overview of operational and financial metrics.</CardDescription>
+                <CardHeader className="flex flex-row items-center justify-between">
+                    <div>
+                        <CardTitle>Pivot Summary</CardTitle>
+                        <CardDescription>A high-level overview of operational and financial metrics.</CardDescription>
+                    </div>
+                    <Select value={selectedVendor} onValueChange={setSelectedVendor}>
+                        <SelectTrigger className="w-[280px]">
+                            <SelectValue placeholder="Select a vendor" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {vendorNames.map(vendor => (
+                                <SelectItem key={vendor} value={vendor}>
+                                    {vendor === 'all' ? 'All Vendors' : vendor}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                 </CardHeader>
                 <CardContent>
                     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
@@ -475,4 +496,6 @@ export default function Accounting({ entries, expenses }: AccountingProps) {
     );
 }
     
+    
+
     
