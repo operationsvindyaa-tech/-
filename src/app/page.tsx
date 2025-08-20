@@ -54,7 +54,7 @@ export default function Home() {
     // Auto-add new vendor from entry form
     const vendorExists = vendors.some(v => v.name.toLowerCase() === data.vendorName.toLowerCase());
     if (!vendorExists) {
-        setVendors(prev => [...prev, {id: `vendor-${Date.now()}`, name: data.vendorName}]);
+        setVendors(prev => [...prev, {id: `vendor-${Date.now()}`, name: data.vendorName, dateOfJoining: new Date(), phoneNumber: '', contactPerson: ''}]);
     }
     setIsFormOpen(false);
     setEditingEntry(null);

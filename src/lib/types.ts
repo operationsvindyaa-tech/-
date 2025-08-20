@@ -44,4 +44,7 @@ export interface ExpenseFormValues {
 export interface Vendor {
   id: string;
   name: string;
+  dateOfJoining: Date;
+  phoneNumber: string;
+  contactPerson: string;
 }
