@@ -18,9 +18,25 @@ import DailyExpenses from "@/components/daily-expenses";
 import VendorManagement from "@/components/vendor-management";
 
 
-const initialEntries: Entry[] = [];
-const initialExpenses: Expense[] = [];
-const initialVendors: Vendor[] = [];
+const initialVendors: Vendor[] = [
+  { id: 'vendor-1', name: 'Anand Water Supply', dateOfJoining: new Date('2024-01-15'), phoneNumber: '9876543210', contactPerson: 'Mr. Anand' },
+  { id: 'vendor-2', name: 'Krishna Water Tankers', dateOfJoining: new Date('2023-11-20'), phoneNumber: '9876543211', contactPerson: 'Mr. Krishna' },
+  { id: 'vendor-3', name: 'Shiva Water Services', dateOfJoining: new Date('2024-03-01'), phoneNumber: '9876543212', contactPerson: 'Mr. Shiva' },
+];
+
+const initialEntries: Entry[] = [
+  { id: 'entry-1', vendorName: 'Anand Water Supply', date: new Date('2025-03-05'), loadNumbers: 5, costPerLoad: 350, paymentStatus: 'Paid', amountReceived: 1750, paymentReceivedDate: new Date('2025-03-06'), timings: '08:00 AM, 11:30 AM, 02:00 PM, 04:00 PM, 06:00 PM' },
+  { id: 'entry-2', vendorName: 'Krishna Water Tankers', date: new Date('2025-03-05'), loadNumbers: 3, costPerLoad: 380, paymentStatus: 'Partially Paid', amountReceived: 500, paymentReceivedDate: new Date('2025-03-07'), timings: '09:00 AM, 01:00 PM, 05:00 PM' },
+  { id: 'entry-3', vendorName: 'Shiva Water Services', date: new Date('2025-03-06'), loadNumbers: 4, costPerLoad: 360, paymentStatus: 'Unpaid', timings: '10:00 AM, 12:00 PM, 03:00 PM, 07:00 PM' },
+  { id: 'entry-4', vendorName: 'Anand Water Supply', date: new Date('2025-03-07'), loadNumbers: 6, costPerLoad: 350, paymentStatus: 'Paid', amountReceived: 2100, paymentReceivedDate: new Date('2025-03-08'), timings: '08:30 AM, 10:30 AM, 12:30 PM, 02:30 PM, 04:30 PM, 06:30 PM' },
+  { id: 'entry-5', vendorName: 'Krishna Water Tankers', date: new Date('2025-03-08'), loadNumbers: 2.5, costPerLoad: 380, paymentStatus: 'Unpaid', timings: '09:30 AM, 01:30 PM, 04:00 PM' },
+];
+
+const initialExpenses: Expense[] = [
+  { id: 'exp-1', date: new Date('2025-03-01'), category: 'Rent', description: 'Office Rent for March', amount: 5000 },
+  { id: 'exp-2', date: new Date('2025-03-10'), category: 'Maintenance', description: 'Truck Repair', amount: 1500 },
+  { id: 'exp-3', date: new Date('2025-03-15'), category: 'Salaries', description: 'Staff Salary', amount: 10000 },
+];
 
 
 export default function Home() {
@@ -325,3 +341,5 @@ export default function Home() {
     </SidebarProvider>
   );
 }
+
+    
