@@ -47,5 +47,5 @@ export interface Vendor {
   dateOfJoining: Date;
   phoneNumber: string;
   contactPerson: string;
-  vehicleNumber: string;
+  vehicleNumbers: string[];
 }
