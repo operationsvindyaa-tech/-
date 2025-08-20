@@ -5,7 +5,7 @@ import { useState, useMemo, useRef } from "react";
 import type { Entry, EntryFormValues, Expense } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, Landmark, Upload, Download, Wallet } from "lucide-react";
+import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, Landmark, Upload, Download, Wallet, Printer } from "lucide-react";
 import Dashboard from "@/components/dashboard";
 import DataTable from "@/components/data-table";
 import EntryForm from "@/components/entry-form";
@@ -174,10 +174,14 @@ export default function Home() {
     reader.readAsArrayBuffer(file);
   };
 
+  const handlePrint = () => {
+    window.print();
+  };
+
 
   return (
     <SidebarProvider>
-      <Sidebar>
+      <Sidebar className="no-print">
         <SidebarHeader>
           <div className="flex items-center space-x-2 px-2">
             <Droplets className="h-8 w-8 text-primary" />
@@ -214,7 +218,7 @@ export default function Home() {
         </SidebarContent>
       </Sidebar>
       <SidebarInset>
-        <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm border-b">
+        <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm border-b no-print">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between h-16">
               <div className="flex items-center space-x-2">
@@ -227,6 +231,10 @@ export default function Home() {
                 </h1>
               </div>
               <div className="flex items-center space-x-2">
+                <Button variant="outline" onClick={handlePrint}>
+                  <Printer className="mr-2 h-4 w-4" />
+                  Print Page
+                </Button>
                 <Button variant="outline" onClick={() => setIsPredictionOpen(true)}>
                   <Bot className="mr-2 h-4 w-4" />
                   Predict Loading
@@ -251,7 +259,7 @@ export default function Home() {
                       <CardTitle>Daily Log & Accounting</CardTitle>
                       <CardDescription>Manage, import, and export your daily water supply entries.</CardDescription>
                     </div>
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center space-x-2 no-print">
                         <input
                           type="file"
                           ref={fileInputRef}
@@ -304,7 +312,7 @@ export default function Home() {
           entries={entries}
         />
 
-        <footer className="text-center p-4 text-sm text-muted-foreground">
+        <footer className="text-center p-4 text-sm text-muted-foreground no-print">
           Vindyaa Aqua Services
         </footer>
       </SidebarInset>
