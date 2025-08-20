@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, useState } from "react";
@@ -9,6 +10,7 @@ import { ArrowUpDown, Edit, MoreHorizontal, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface DataTableProps {
   entries: Entry[];
@@ -73,6 +75,10 @@ export default function DataTable({ entries, onEdit, onDelete }: DataTableProps)
         return "secondary";
     }
   };
+  
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 }).format(amount);
+  };
 
   return (
     <div className="space-y-4">
@@ -96,55 +102,75 @@ export default function DataTable({ entries, onEdit, onDelete }: DataTableProps)
         </Select>
       </div>
       <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>
-                <Button variant="ghost" onClick={() => handleSort('vendorName')}>
-                  Vendor Name <ArrowUpDown className="ml-2 h-4 w-4" />
-                </Button>
-              </TableHead>
-              <TableHead>
-                <Button variant="ghost" onClick={() => handleSort('date')}>
-                  Date <ArrowUpDown className="ml-2 h-4 w-4" />
-                </Button>
-              </TableHead>
-              <TableHead className="text-right">Loads</TableHead>
-              <TableHead className="text-right">Total Cost</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sortedAndFilteredEntries.map((entry) => (
-              <TableRow key={entry.id}>
-                <TableCell className="font-medium">{entry.vendorName}</TableCell>
-                <TableCell>{entry.date.toLocaleDateString()}</TableCell>
-                <TableCell className="text-right">{entry.loadNumbers}</TableCell>
-                <TableCell className="text-right">
-                  {new Intl.NumberFormat('en-IN').format(entry.loadNumbers * entry.costPerLoad)}
-                </TableCell>
-                <TableCell>
-                  <Badge variant={getStatusBadgeVariant(entry.paymentStatus)}>{entry.paymentStatus}</Badge>
-                </TableCell>
-                <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" className="h-8 w-8 p-0">
-                        <span className="sr-only">Open menu</span>
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => onEdit(entry)}><Edit className="mr-2 h-4 w-4"/> Edit</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => onDelete(entry.id)} className="text-red-600"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
+        <TooltipProvider>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>
+                  <Button variant="ghost" onClick={() => handleSort('date')}>
+                    Date <ArrowUpDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </TableHead>
+                <TableHead>
+                  <Button variant="ghost" onClick={() => handleSort('vendorName')}>
+                    Vendor Name <ArrowUpDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </TableHead>
+                <TableHead className="text-right">Loads</TableHead>
+                <TableHead className="text-right">Cost/Load</TableHead>
+                <TableHead className="text-right">Total Cost</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Amt. Recd.</TableHead>
+                <TableHead>Payment Date</TableHead>
+                <TableHead>Actions</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {sortedAndFilteredEntries.map((entry) => (
+                <TableRow key={entry.id}>
+                  <TableCell>{entry.date.toLocaleDateString()}</TableCell>
+                  <TableCell className="font-medium">{entry.vendorName}</TableCell>
+                  <TableCell className="text-right">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="cursor-pointer underline decoration-dotted">{entry.loadNumbers}</span>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p className="font-semibold">Load Timings:</p>
+                        <ul className="list-disc pl-4">
+                          {entry.timings.split(',').map((t, i) => <li key={i}>{t.trim()}</li>)}
+                        </ul>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TableCell>
+                  <TableCell className="text-right">{formatCurrency(entry.costPerLoad)}</TableCell>
+                  <TableCell className="text-right font-semibold">
+                    {formatCurrency(entry.loadNumbers * entry.costPerLoad)}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={getStatusBadgeVariant(entry.paymentStatus)}>{entry.paymentStatus}</Badge>
+                  </TableCell>
+                  <TableCell className="text-right">{entry.amountReceived ? formatCurrency(entry.amountReceived) : 'N/A'}</TableCell>
+                  <TableCell>{entry.paymentReceivedDate ? entry.paymentReceivedDate.toLocaleDateString() : 'N/A'}</TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                          <span className="sr-only">Open menu</span>
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => onEdit(entry)}><Edit className="mr-2 h-4 w-4"/> Edit</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => onDelete(entry.id)} className="text-red-600"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TooltipProvider>
       </div>
     </div>
   );

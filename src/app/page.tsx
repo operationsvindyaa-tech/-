@@ -5,7 +5,7 @@ import { useState, useMemo } from "react";
 import type { Entry, EntryFormValues } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, CircleDollarSign } from "lucide-react";
+import { Bot, Droplets, PlusCircle, LayoutDashboard, Book } from "lucide-react";
 import Dashboard from "@/components/dashboard";
 import DataTable from "@/components/data-table";
 import EntryForm from "@/components/entry-form";
@@ -84,12 +84,6 @@ export default function Home() {
                 <span>Daily Log</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton tooltip="Accounting" isActive={activePage === 'accounting'} onClick={() => setActivePage('accounting')}>
-                <CircleDollarSign />
-                <span>Accounting</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>
       </Sidebar>
@@ -102,7 +96,6 @@ export default function Home() {
                 <h1 className="text-2xl font-bold text-foreground">
                   {activePage === 'dashboard' && 'Dashboard'}
                   {activePage === 'daily-log' && 'Daily Log'}
-                  {activePage === 'accounting' && 'Accounting'}
                 </h1>
               </div>
               <div className="flex items-center space-x-2">
@@ -122,12 +115,11 @@ export default function Home() {
         <main className="flex-grow container mx-auto p-4 sm:p-6 lg:p-8 space-y-8">
           {activePage === 'dashboard' && <Dashboard entries={entries} />}
           
-          {(activePage === 'daily-log' || activePage === 'accounting') && (
+          {activePage === 'daily-log' && (
             <Card className="shadow-sm">
               <CardHeader>
                 <CardTitle>
-                  {activePage === 'daily-log' && 'Daily Log Entries'}
-                  {activePage === 'accounting' && 'Accounting Entries'}
+                  Daily Log & Accounting
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -137,13 +129,6 @@ export default function Home() {
                   onDelete={handleDeleteEntry}
                 />
               </CardContent>
-            </Card>
-          )}
-
-          {activePage === 'accounting' && (
-             <Card>
-                <CardHeader><CardTitle>Accounting Summary</CardTitle></CardHeader>
-                <CardContent><p>Accounting details will be displayed here.</p></CardContent>
             </Card>
           )}
 
