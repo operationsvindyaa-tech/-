@@ -1,7 +1,8 @@
+
 "use client";
 
 import { useEffect, useMemo } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import type { Entry, EntryFormValues, PaymentStatus } from '@/lib/types';
@@ -10,12 +11,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Trash2 } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Textarea } from '@/components/ui/textarea';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface EntryFormProps {
   isOpen: boolean;
@@ -32,11 +33,13 @@ const formSchema = z.object({
   paymentStatus: z.enum(["Paid", "Unpaid", "Partially Paid"]),
   paymentReceivedDate: z.date().optional(),
   amountReceived: z.coerce.number().optional(),
-  timings: z.string().min(1, { message: "Loading times are required." }),
+  timings: z.array(z.object({ value: z.string() })).min(1, { message: "At least one loading time is required." }),
 });
 
+type FormSchemaType = z.infer<typeof formSchema>;
+
 export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryFormProps) {
-  const form = useForm<EntryFormValues>({
+  const form = useForm<FormSchemaType>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       vendorName: '',
@@ -44,14 +47,20 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
       loadNumbers: 1,
       costPerLoad: 1000,
       paymentStatus: 'Unpaid',
-      timings: '',
+      timings: [{ value: '' }],
     },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "timings",
   });
 
   useEffect(() => {
     if (entry) {
       form.reset({
         ...entry,
+        timings: entry.timings.split(',').map(t => ({ value: t.trim() })),
         paymentReceivedDate: entry.paymentReceivedDate || undefined,
         amountReceived: entry.amountReceived || undefined,
       });
@@ -64,7 +73,7 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
         paymentStatus: 'Unpaid',
         paymentReceivedDate: undefined,
         amountReceived: undefined,
-        timings: '',
+        timings: [{ value: '' }],
       });
     }
   }, [entry, isOpen, form]);
@@ -81,120 +90,159 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
 
   const showPaymentFields = watchPaymentStatus === 'Paid' || watchPaymentStatus === 'Partially Paid';
 
+  const handleFormSubmit = (data: FormSchemaType) => {
+    const timingsString = data.timings.map(t => t.value).filter(Boolean).join(', ');
+    onSubmit({
+      ...data,
+      timings: timingsString,
+    });
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{entry ? 'Edit Entry' : 'Add New Entry'}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField control={form.control} name="vendorName" render={({ field }) => (
-              <FormItem>
-                <FormLabel>Vendor Name</FormLabel>
-                <FormControl><Input placeholder="e.g., Anand Water Supply" {...field} /></FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
-            
-            <FormField control={form.control} name="date" render={({ field }) => (
-              <FormItem className="flex flex-col">
-                <FormLabel>Date</FormLabel>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button variant={"outline"} className={cn("w-[240px] pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                        {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date > new Date() || date < new Date("1900-01-01")} initialFocus />
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            )} />
-
-            <div className="grid grid-cols-2 gap-4">
-              <FormField control={form.control} name="loadNumbers" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Load No.</FormLabel>
-                  <FormControl><Input type="number" step="0.1" {...field} /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="costPerLoad" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Per Load Cost</FormLabel>
-                  <FormControl><Input type="number" {...field} /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
-            </div>
-
-            <div>
-                <p className="text-sm font-medium">Total Cost: <span className="text-primary">{new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(totalCost)}</span></p>
-            </div>
-
-            <FormField control={form.control} name="timings" render={({ field }) => (
-              <FormItem>
-                <FormLabel>Loading Time</FormLabel>
-                <FormControl><Textarea placeholder="e.g., 7:38 AM, 12:17 PM, 2:11 PM" {...field} /></FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
-            
-            <FormField control={form.control} name="paymentStatus" render={({ field }) => (
-              <FormItem className="space-y-3">
-                <FormLabel>Payment Status</FormLabel>
-                <FormControl>
-                  <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex space-x-4">
-                    {(["Unpaid", "Partially Paid", "Paid"] as PaymentStatus[]).map(status => (
-                      <FormItem key={status} className="flex items-center space-x-2 space-y-0">
-                        <FormControl><RadioGroupItem value={status} /></FormControl>
-                        <FormLabel className="font-normal">{status}</FormLabel>
-                      </FormItem>
-                    ))}
-                  </RadioGroup>
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
-
-            {showPaymentFields && (
-              <div className="grid grid-cols-2 gap-4">
-                <FormField control={form.control} name="amountReceived" render={({ field }) => (
+          <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4">
+            <ScrollArea className="h-[60vh] pr-6">
+              <div className="space-y-4">
+                <FormField control={form.control} name="vendorName" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Amount Rec.</FormLabel>
-                    <FormControl><Input type="number" {...field} /></FormControl>
+                    <FormLabel>Vendor Name</FormLabel>
+                    <FormControl><Input placeholder="e.g., Anand Water Supply" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
-                <FormField control={form.control} name="paymentReceivedDate" render={({ field }) => (
+                
+                <FormField control={form.control} name="date" render={({ field }) => (
                   <FormItem className="flex flex-col">
-                    <FormLabel>Payment Recd. Date</FormLabel>
+                    <FormLabel>Date</FormLabel>
                     <Popover>
                       <PopoverTrigger asChild>
                         <FormControl>
-                          <Button variant={"outline"} className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                          <Button variant={"outline"} className={cn("w-[240px] pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
                             {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
                             <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                        <Calendar mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date > new Date() || date < new Date("1900-01-01")} initialFocus />
                       </PopoverContent>
                     </Popover>
                     <FormMessage />
                   </FormItem>
                 )} />
-              </div>
-            )}
 
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField control={form.control} name="loadNumbers" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Load No.</FormLabel>
+                      <FormControl><Input type="number" step="0.1" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="costPerLoad" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Per Load Cost</FormLabel>
+                      <FormControl><Input type="number" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </div>
+
+                <div>
+                    <p className="text-sm font-medium">Total Cost: <span className="text-primary">{new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(totalCost)}</span></p>
+                </div>
+
+                <FormItem>
+                  <FormLabel>Loading Times</FormLabel>
+                  <div className="space-y-2">
+                    {fields.map((field, index) => (
+                      <FormField
+                        key={field.id}
+                        control={form.control}
+                        name={`timings.${index}.value`}
+                        render={({ field }) => (
+                          <FormItem className="flex items-center space-x-2">
+                            <FormControl>
+                              <Input placeholder={`Time ${index + 1}`} {...field} />
+                            </FormControl>
+                            <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={fields.length <= 1}>
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </FormItem>
+                        )}
+                      />
+                    ))}
+                  </div>
+                   <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="mt-2"
+                      onClick={() => append({ value: "" })}
+                      disabled={fields.length >= 10}
+                    >
+                      <PlusCircle className="mr-2 h-4 w-4" />
+                      Add Time
+                    </Button>
+                  <FormMessage>{form.formState.errors.timings?.message}</FormMessage>
+                </FormItem>
+                
+                <FormField control={form.control} name="paymentStatus" render={({ field }) => (
+                  <FormItem className="space-y-3">
+                    <FormLabel>Payment Status</FormLabel>
+                    <FormControl>
+                      <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex space-x-4">
+                        {(["Unpaid", "Partially Paid", "Paid"] as PaymentStatus[]).map(status => (
+                          <FormItem key={status} className="flex items-center space-x-2 space-y-0">
+                            <FormControl><RadioGroupItem value={status} /></FormControl>
+                            <FormLabel className="font-normal">{status}</FormLabel>
+                          </FormItem>
+                        ))}
+                      </RadioGroup>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+
+                {showPaymentFields && (
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField control={form.control} name="amountReceived" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Amount Rec.</FormLabel>
+                        <FormControl><Input type="number" {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="paymentReceivedDate" render={({ field }) => (
+                      <FormItem className="flex flex-col">
+                        <FormLabel>Payment Recd. Date</FormLabel>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <FormControl>
+                              <Button variant={"outline"} className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                              </Button>
+                            </FormControl>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0" align="start">
+                            <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                          </PopoverContent>
+                        </Popover>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                  </div>
+                )}
+              </div>
+            </ScrollArea>
             <DialogFooter>
+               <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
               <Button type="submit" className="bg-accent text-accent-foreground hover:bg-accent/90">{entry ? 'Save Changes' : 'Create Entry'}</Button>
             </DialogFooter>
           </form>
