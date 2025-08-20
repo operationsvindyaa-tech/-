@@ -1,12 +1,13 @@
 
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { Bar, BarChart, CartesianGrid, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend, Cell } from "recharts"
 import { format, subDays } from "date-fns"
 import type { Entry, Expense } from "@/lib/types"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select"
 
 interface DashboardProps {
   entries: Entry[]
@@ -28,6 +29,8 @@ const VENDOR_COLORS = [
 
 
 export default function Dashboard({ entries, expenses }: DashboardProps) {
+  const [selectedVendor, setSelectedVendor] = useState<string>('all');
+  const vendorNames = useMemo(() => ['all', ...Array.from(new Set(entries.map(e => e.vendorName)))], [entries]);
 
   const { 
     dailyLoadsData, 
@@ -37,18 +40,22 @@ export default function Dashboard({ entries, expenses }: DashboardProps) {
     totalExpenses,
     netProfit
   } = useMemo(() => {
+    const filteredEntries = selectedVendor === 'all' 
+        ? entries 
+        : entries.filter(e => e.vendorName === selectedVendor);
+
     const today = new Date();
     const last7Days = Array.from({ length: 7 }, (_, i) => subDays(today, i)).reverse();
 
     const dailyLoads = last7Days.map(day => {
       const dateStr = format(day, "MMM d");
-      const totalLoads = entries
+      const totalLoads = filteredEntries
         .filter(entry => format(entry.date, "yyyy-MM-dd") === format(day, "yyyy-MM-dd"))
         .reduce((sum, entry) => sum + entry.loadNumbers, 0);
       return { date: dateStr, loads: totalLoads };
     });
 
-    const vendorLoads = entries.reduce((acc, entry) => {
+    const vendorLoads = filteredEntries.reduce((acc, entry) => {
       const vendorName = entry.vendorName;
       if (!acc[vendorName]) {
         acc[vendorName] = 0;
@@ -61,10 +68,12 @@ export default function Dashboard({ entries, expenses }: DashboardProps) {
         .map(([name, value]) => ({ name, value }))
         .sort((a,b) => b.value - a.value);
     
-    const rev = entries.reduce((sum, entry) => sum + (entry.amountReceived || 0), 0);
-    const loads = entries.reduce((sum, entry) => sum + entry.loadNumbers, 0);
-    const cost = entries.reduce((sum, entry) => sum + (entry.loadNumbers * entry.costPerLoad), 0);
-    const expenseTotal = expenses.reduce((sum, exp) => sum + exp.amount, 0);
+    const rev = filteredEntries.reduce((sum, entry) => sum + (entry.amountReceived || 0), 0);
+    const loads = filteredEntries.reduce((sum, entry) => sum + entry.loadNumbers, 0);
+    const cost = filteredEntries.reduce((sum, entry) => sum + (entry.loadNumbers * entry.costPerLoad), 0);
+    
+    // Expenses are not tied to a vendor, so they are only filtered out if a vendor is selected
+    const expenseTotal = selectedVendor === 'all' ? expenses.reduce((sum, exp) => sum + exp.amount, 0) : 0;
 
     return { 
         dailyLoadsData: dailyLoads, 
@@ -74,11 +83,25 @@ export default function Dashboard({ entries, expenses }: DashboardProps) {
         totalExpenses: expenseTotal,
         netProfit: rev - cost - expenseTotal
     };
-  }, [entries, expenses]);
+  }, [entries, expenses, selectedVendor]);
 
 
   return (
-    <div className="grid gap-6">
+    <div className="space-y-6">
+        <div className="flex justify-end">
+            <Select value={selectedVendor} onValueChange={setSelectedVendor}>
+                <SelectTrigger className="w-[280px]">
+                    <SelectValue placeholder="Select a vendor" />
+                </SelectTrigger>
+                <SelectContent>
+                    {vendorNames.map(vendor => (
+                        <SelectItem key={vendor} value={vendor}>
+                            {vendor === 'all' ? 'All Vendors' : vendor}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+        </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             <Card>
                 <CardHeader>
