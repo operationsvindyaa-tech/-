@@ -67,9 +67,7 @@ export default function Accounting({ entries }: AccountingProps) {
         recentTransactions,
         monthlyPerformance,
         vendorSummary,
-        totalLoadNumbers,
-        partiallyPaidCost,
-        unpaidCost,
+        pivotData,
         pivotChartData,
     } = useMemo(() => {
         const revenue = entries.reduce((sum, entry) => sum + (entry.amountReceived || 0), 0);
@@ -146,8 +144,6 @@ export default function Accounting({ entries }: AccountingProps) {
             return sortDirection === 'desc' ? comparison * -1 : comparison;
         });
 
-        const totalLoads = entries.reduce((sum, e) => sum + e.loadNumbers, 0);
-
         const pivotDataByStatus = entries.reduce((acc, entry) => {
             const status = entry.paymentStatus;
             if(!acc[status]) {
@@ -158,6 +154,18 @@ export default function Accounting({ entries }: AccountingProps) {
             return acc;
         }, {} as Record<string, { totalCost: number, totalLoads: number }>);
 
+        const calculatedPivotData = {
+            totalCost: entries.reduce((sum, e) => sum + (e.loadNumbers * e.costPerLoad), 0),
+            fullyPaidCost: pivotDataByStatus['Paid']?.totalCost || 0,
+            partiallyPaidCost: pivotDataByStatus['Partially Paid']?.totalCost || 0,
+            unpaidCost: pivotDataByStatus['Unpaid']?.totalCost || 0,
+
+            totalLoadNumbers: entries.reduce((sum, e) => sum + e.loadNumbers, 0),
+            fullyPaidLoads: pivotDataByStatus['Paid']?.totalLoads || 0,
+            partiallyPaidLoads: pivotDataByStatus['Partially Paid']?.totalLoads || 0,
+            unpaidLoads: pivotDataByStatus['Unpaid']?.totalLoads || 0,
+        };
+
 
         return {
             totalRevenue: revenue,
@@ -167,9 +175,7 @@ export default function Accounting({ entries }: AccountingProps) {
             recentTransactions: recent,
             monthlyPerformance: monthlyData,
             vendorSummary: summary,
-            totalLoadNumbers: totalLoads,
-            partiallyPaidCost: pivotDataByStatus['Partially Paid']?.totalCost || 0,
-            unpaidCost: pivotDataByStatus['Unpaid']?.totalCost || 0,
+            pivotData: calculatedPivotData,
             pivotChartData: Object.entries(pivotDataByStatus).map(([name, value]) => ({ name, value: value.totalCost })),
         };
     }, [entries, date, sortKey, sortDirection]);
@@ -239,48 +245,67 @@ export default function Accounting({ entries }: AccountingProps) {
             <Card>
                 <CardHeader>
                     <CardTitle>Pivot Summary</CardTitle>
-                    <CardDescription>A high-level overview of operational metrics.</CardDescription>
+                    <CardDescription>A high-level overview of operational and financial metrics.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                        <Card className="bg-muted/50">
-                            <CardHeader>
-                                <CardTitle className="text-base">Total Loads Supplied</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <p className="text-2xl font-bold">{totalLoadNumbers.toLocaleString()}</p>
-                            </CardContent>
-                        </Card>
-                         <Card className="bg-muted/50">
-                            <CardHeader>
-                                <CardTitle className="text-base">Partially Paid Cost</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <p className="text-2xl font-bold">{formatCurrency(partiallyPaidCost)}</p>
-                            </CardContent>
-                        </Card>
-                         <Card className="bg-muted/50">
-                            <CardHeader>
-                                <CardTitle className="text-base">Unpaid Cost</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <p className="text-2xl font-bold text-destructive">{formatCurrency(unpaidCost)}</p>
-                            </CardContent>
-                        </Card>
-                         <Card className="bg-muted/50 row-span-2">
+                    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+                        {/* Costs Column */}
+                        <div className="space-y-4">
+                            <h3 className="font-semibold text-lg">Cost Breakdown</h3>
+                            <Card className="bg-muted/50">
+                                <CardHeader className='pb-2'><CardTitle className="text-base font-normal">Total Cost</CardTitle></CardHeader>
+                                <CardContent><p className="text-2xl font-bold">{formatCurrency(pivotData.totalCost)}</p></CardContent>
+                            </Card>
+                            <Card className="bg-muted/50">
+                                <CardHeader className='pb-2'><CardTitle className="text-base font-normal">Fully Paid Cost</CardTitle></CardHeader>
+                                <CardContent><p className="text-2xl font-bold text-green-600">{formatCurrency(pivotData.fullyPaidCost)}</p></CardContent>
+                            </Card>
+                            <Card className="bg-muted/50">
+                                <CardHeader className='pb-2'><CardTitle className="text-base font-normal">Partially Paid Cost</CardTitle></CardHeader>
+                                <CardContent><p className="text-2xl font-bold">{formatCurrency(pivotData.partiallyPaidCost)}</p></CardContent>
+                            </Card>
+                             <Card className="bg-muted/50">
+                                <CardHeader className='pb-2'><CardTitle className="text-base font-normal">Unpaid Cost</CardTitle></CardHeader>
+                                <CardContent><p className="text-2xl font-bold text-destructive">{formatCurrency(pivotData.unpaidCost)}</p></CardContent>
+                            </Card>
+                        </div>
+                        
+                        {/* Loads Column */}
+                        <div className="space-y-4">
+                            <h3 className="font-semibold text-lg">Load Breakdown</h3>
+                            <Card className="bg-muted/50">
+                                <CardHeader className='pb-2'><CardTitle className="text-base font-normal">Total Loads Supplied</CardTitle></CardHeader>
+                                <CardContent><p className="text-2xl font-bold">{pivotData.totalLoadNumbers.toLocaleString()}</p></CardContent>
+                            </Card>
+                            <Card className="bg-muted/50">
+                                <CardHeader className='pb-2'><CardTitle className="text-base font-normal">Fully Paid Loads</CardTitle></CardHeader>
+                                <CardContent><p className="text-2xl font-bold text-green-600">{pivotData.fullyPaidLoads.toLocaleString()}</p></CardContent>
+                            </Card>
+                            <Card className="bg-muted/50">
+                                <CardHeader className='pb-2'><CardTitle className="text-base font-normal">Partially Paid Loads</CardTitle></CardHeader>
+                                <CardContent><p className="text-2xl font-bold">{pivotData.partiallyPaidLoads.toLocaleString()}</p></CardContent>
+                            </Card>
+                             <Card className="bg-muted/50">
+                                <CardHeader className='pb-2'><CardTitle className="text-base font-normal">Unpaid Loads</CardTitle></CardHeader>
+                                <CardContent><p className="text-2xl font-bold text-destructive">{pivotData.unpaidLoads.toLocaleString()}</p></CardContent>
+                            </Card>
+                        </div>
+
+                         {/* Chart */}
+                         <Card className="bg-muted/50 lg:col-span-2">
                              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-base font-medium">Cost by Payment Status</CardTitle>
-                                <PieChartIcon className="h-4 w-4 text-muted-foreground" />
+                                <CardTitle className="text-lg font-medium">Cost by Payment Status</CardTitle>
+                                <PieChartIcon className="h-5 w-5 text-muted-foreground" />
                             </CardHeader>
                             <CardContent>
-                               <ChartContainer config={{}} className="h-[150px] w-full">
+                               <ChartContainer config={{}} className="h-[340px] w-full">
                                     <ResponsiveContainer>
                                         <PieChart>
                                             <Tooltip
                                                 cursor={false}
                                                 content={<ChartTooltipContent hideLabel />}
                                             />
-                                            <Pie data={pivotChartData} dataKey="value" nameKey="name" innerRadius={40} strokeWidth={5}>
+                                            <Pie data={pivotChartData} dataKey="value" nameKey="name" innerRadius={60} strokeWidth={5}>
                                                 {pivotChartData.map((entry) => (
                                                 <Cell key={entry.name} fill={PIVOT_CHART_COLORS[entry.name as keyof typeof PIVOT_CHART_COLORS]} />
                                                 ))}
@@ -454,4 +479,5 @@ export default function Accounting({ entries }: AccountingProps) {
         </div>
     );
 }
+    
     
