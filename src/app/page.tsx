@@ -287,7 +287,7 @@ export default function Home() {
             />
           )}
 
-          {activePage === 'accounts' && <Accounting entries={entries} />}
+          {activePage === 'accounts' && <Accounting entries={entries} expenses={expenses} />}
 
         </main>
 

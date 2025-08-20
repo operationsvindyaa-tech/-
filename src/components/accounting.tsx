@@ -2,10 +2,9 @@
 "use client";
 
 import { useMemo, useState } from 'react';
-import type { Entry } from '@/lib/types';
+import type { Entry, Expense } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import { format, subMonths, startOfMonth, endOfMonth, eachMonthOfInterval, startOfDay } from 'date-fns';
 import { DateRange } from 'react-day-picker';
 import { Button } from './ui/button';
@@ -19,6 +18,7 @@ import { ChartContainer, ChartTooltipContent } from './ui/chart';
 
 interface AccountingProps {
     entries: Entry[];
+    expenses: Expense[];
 }
 
 const formatCurrency = (amount: number) => {
@@ -40,7 +40,7 @@ const PIVOT_CHART_COLORS = {
 };
 
 
-export default function Accounting({ entries }: AccountingProps) {
+export default function Accounting({ entries, expenses }: AccountingProps) {
     const defaultDateRange: DateRange = {
         from: startOfMonth(subMonths(new Date(), 5)),
         to: new Date(),
@@ -64,11 +64,11 @@ export default function Accounting({ entries }: AccountingProps) {
         totalCost,
         netProfit,
         accountsReceivable,
-        recentTransactions,
         monthlyPerformance,
         vendorSummary,
         pivotData,
         pivotChartData,
+        pnlStatement
     } = useMemo(() => {
         const revenue = entries.reduce((sum, entry) => sum + (entry.amountReceived || 0), 0);
         const cost = entries.reduce((sum, entry) => sum + (entry.loadNumbers * entry.costPerLoad), 0);
@@ -82,17 +82,16 @@ export default function Accounting({ entries }: AccountingProps) {
                 return sum + (total - received);
             }, 0);
         
-        const recent = [...entries]
-            .sort((a, b) => b.date.getTime() - a.date.getTime())
-            .slice(0, 5);
-
-        const filteredEntries = entries.filter(entry => {
-            if (!date?.from) return true;
-            const entryDate = startOfDay(entry.date);
+        const filterByDateRange = (item: Entry | Expense) => {
+             if (!date?.from) return true;
+            const itemDate = startOfDay(item.date);
             const fromDate = startOfDay(date.from);
             const toDate = date.to ? startOfDay(date.to) : new Date();
-            return entryDate >= fromDate && entryDate <= toDate;
-        });
+            return itemDate >= fromDate && itemDate <= toDate;
+        }
+
+        const filteredEntries = entries.filter(filterByDateRange);
+        const filteredExpenses = expenses.filter(filterByDateRange);
 
         const monthIntervals = date?.from && date?.to ? eachMonthOfInterval({ start: date.from, end: date.to }) : [];
 
@@ -165,6 +164,10 @@ export default function Accounting({ entries }: AccountingProps) {
             partiallyPaidLoads: pivotDataByStatus['Partially Paid']?.totalLoads || 0,
             unpaidLoads: pivotDataByStatus['Unpaid']?.totalLoads || 0,
         };
+        
+        const pnlRevenue = filteredEntries.reduce((sum, entry) => sum + (entry.loadNumbers * entry.costPerLoad), 0);
+        const pnlExpenses = filteredExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+        const pnlNetProfit = pnlRevenue - pnlExpenses;
 
 
         return {
@@ -172,23 +175,14 @@ export default function Accounting({ entries }: AccountingProps) {
             totalCost: cost,
             netProfit: profit,
             accountsReceivable: receivable,
-            recentTransactions: recent,
             monthlyPerformance: monthlyData,
             vendorSummary: summary,
             pivotData: calculatedPivotData,
             pivotChartData: Object.entries(pivotDataByStatus).map(([name, value]) => ({ name, value: value.totalCost })),
+            pnlStatement: { revenue: pnlRevenue, expenses: pnlExpenses, netProfit: pnlNetProfit },
         };
-    }, [entries, date, sortKey, sortDirection]);
+    }, [entries, expenses, date, sortKey, sortDirection]);
 
-    const getStatusBadgeVariant = (status: string) => {
-        switch (status) {
-          case "Paid": return "default";
-          case "Unpaid": return "destructive";
-          case "Partially Paid": return "secondary";
-          default: return "outline";
-        }
-    };
-    
     const summaryTotals = useMemo(() => {
         return {
             totalCost: vendorSummary.reduce((sum, v) => sum + v.totalCost, 0),
@@ -448,30 +442,31 @@ export default function Accounting({ entries }: AccountingProps) {
                 </Card>
                 <Card>
                     <CardHeader>
-                        <CardTitle>Recent Transactions</CardTitle>
+                        <CardTitle>Profit & Loss Statement</CardTitle>
+                        <CardDescription>
+                            Summary for the selected period.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Vendor</TableHead>
-                                    <TableHead>Date</TableHead>
-                                    <TableHead className="text-right">Amount</TableHead>
-                                    <TableHead>Status</TableHead>
-                                </TableRow>
-                            </TableHeader>
                             <TableBody>
-                                {recentTransactions.map(entry => (
-                                    <TableRow key={entry.id}>
-                                        <TableCell className="font-medium">{entry.vendorName}</TableCell>
-                                        <TableCell>{entry.date.toLocaleDateString()}</TableCell>
-                                        <TableCell className="text-right">{formatCurrency(entry.loadNumbers * entry.costPerLoad)}</TableCell>
-                                        <TableCell>
-                                            <Badge variant={getStatusBadgeVariant(entry.paymentStatus)}>{entry.paymentStatus}</Badge>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
+                                <TableRow>
+                                    <TableCell className="font-medium">Total Revenue (from water sales)</TableCell>
+                                    <TableCell className="text-right">{formatCurrency(pnlStatement.revenue)}</TableCell>
+                                </TableRow>
+                                <TableRow>
+                                    <TableCell className="font-medium">Total Expenses</TableCell>
+                                    <TableCell className="text-right text-destructive">-{formatCurrency(pnlStatement.expenses)}</TableCell>
+                                </TableRow>
                             </TableBody>
+                            <TableFooter>
+                                <TableRow className="bg-muted/50">
+                                    <TableHead>Net Profit</TableHead>
+                                    <TableHead className={`text-right font-bold ${pnlStatement.netProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                        {formatCurrency(pnlStatement.netProfit)}
+                                    </TableHead>
+                                </TableRow>
+                            </TableFooter>
                         </Table>
                     </CardContent>
                 </Card>
