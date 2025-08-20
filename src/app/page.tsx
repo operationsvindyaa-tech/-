@@ -67,7 +67,7 @@ export default function Home() {
         <SidebarHeader>
           <div className="flex items-center space-x-2 px-2">
             <Droplets className="h-8 w-8 text-primary" />
-            <h1 className="text-2xl font-bold text-foreground">AquaTrack</h1>
+            <h1 className="text-xl font-bold text-foreground">Vindyaa Aqua Services</h1>
           </div>
         </SidebarHeader>
         <SidebarContent>

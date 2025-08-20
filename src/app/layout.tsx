@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'AquaTrack',
+  title: 'Vindyaa Aqua Services',
   description: 'Daily Water Supply Management by Vindyaa Aqua Services',
 };
 
