@@ -241,7 +241,7 @@ export default function Home() {
         </header>
 
         <main className="flex-grow container mx-auto p-4 sm:p-6 lg:p-8 space-y-8">
-          {activePage === 'dashboard' && <Dashboard entries={entries} />}
+          {activePage === 'dashboard' && <Dashboard entries={entries} expenses={expenses} />}
           
           {activePage === 'daily-log' && (
             <Card className="shadow-sm">

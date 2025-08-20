@@ -1,25 +1,42 @@
+
 "use client"
 
 import { useMemo } from "react"
-import { Bar, BarChart, CartesianGrid, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend, Cell } from "recharts"
+import { Bar, BarChart, CartesianGrid, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend, Cell } from "recharts"
 import { format, subDays } from "date-fns"
-import type { Entry } from "@/lib/types"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import type { Entry, Expense } from "@/lib/types"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart"
 
 interface DashboardProps {
   entries: Entry[]
+  expenses: Expense[]
 }
 
-const COLORS = {
-  Paid: "hsl(var(--accent))",
-  Unpaid: "hsl(var(--destructive))",
-  "Partially Paid": "hsl(var(--chart-1))",
+const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 }).format(amount);
 };
 
-export default function Dashboard({ entries }: DashboardProps) {
+const VENDOR_COLORS = [
+  "hsl(var(--chart-1))",
+  "hsl(var(--chart-2))",
+  "hsl(var(--chart-3))",
+  "hsl(var(--chart-4))",
+  "hsl(var(--chart-5))",
+  "hsl(var(--primary))",
+];
 
-  const { dailyLoadsData, paymentStatusData, totalRevenue } = useMemo(() => {
+
+export default function Dashboard({ entries, expenses }: DashboardProps) {
+
+  const { 
+    dailyLoadsData, 
+    vendorLoadData, 
+    totalRevenue,
+    totalLoads,
+    totalExpenses,
+    netProfit
+  } = useMemo(() => {
     const today = new Date();
     const last7Days = Array.from({ length: 7 }, (_, i) => subDays(today, i)).reverse();
 
@@ -31,69 +48,120 @@ export default function Dashboard({ entries }: DashboardProps) {
       return { date: dateStr, loads: totalLoads };
     });
 
-    const paymentStatusCounts = entries.reduce((acc, entry) => {
-      acc[entry.paymentStatus] = (acc[entry.paymentStatus] || 0) + 1;
+    const vendorLoads = entries.reduce((acc, entry) => {
+      const vendorName = entry.vendorName;
+      if (!acc[vendorName]) {
+        acc[vendorName] = 0;
+      }
+      acc[vendorName] += entry.loadNumbers;
       return acc;
     }, {} as Record<string, number>);
 
-    const paymentData = Object.entries(paymentStatusCounts).map(([name, value]) => ({ name, value }));
+    const vendorData = Object.entries(vendorLoads)
+        .map(([name, value]) => ({ name, value }))
+        .sort((a,b) => b.value - a.value);
     
-    const totalRev = entries.reduce((sum, entry) => sum + (entry.amountReceived || 0), 0);
+    const rev = entries.reduce((sum, entry) => sum + (entry.amountReceived || 0), 0);
+    const loads = entries.reduce((sum, entry) => sum + entry.loadNumbers, 0);
+    const cost = entries.reduce((sum, entry) => sum + (entry.loadNumbers * entry.costPerLoad), 0);
+    const expenseTotal = expenses.reduce((sum, exp) => sum + exp.amount, 0);
 
-    return { dailyLoadsData: dailyLoads, paymentStatusData: paymentData, totalRevenue: totalRev };
-  }, [entries]);
+    return { 
+        dailyLoadsData: dailyLoads, 
+        vendorLoadData: vendorData, 
+        totalRevenue: rev,
+        totalLoads: loads,
+        totalExpenses: expenseTotal,
+        netProfit: rev - cost - expenseTotal
+    };
+  }, [entries, expenses]);
 
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-      <Card>
-        <CardHeader>
-          <CardTitle>Last 7 Days - Daily Loads</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ChartContainer config={{}} className="h-[250px] w-full">
-            <ResponsiveContainer>
-              <BarChart data={dailyLoadsData}>
-                <CartesianGrid vertical={false} />
-                <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} />
-                <YAxis />
-                <Tooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="loads" fill="hsl(var(--primary))" radius={4} />
-              </BarChart>
-            </ResponsiveContainer>
-          </ChartContainer>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Payment Status</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ChartContainer config={{}} className="h-[250px] w-full">
-            <ResponsiveContainer>
-              <PieChart>
-                <Tooltip content={<ChartTooltipContent />} />
-                <Pie data={paymentStatusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
-                  {paymentStatusData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[entry.name as keyof typeof COLORS]} />
-                  ))}
-                </Pie>
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
-          </ChartContainer>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Total Revenue</CardTitle>
-        </CardHeader>
-        <CardContent className="flex items-center justify-center h-[250px]">
-          <p className="text-4xl font-bold">
-            {new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 }).format(totalRevenue)}
-          </p>
-        </CardContent>
-      </Card>
+    <div className="grid gap-6">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Total Revenue</CardTitle>
+                    <CardDescription>Total amount received from sales.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-3xl font-bold">{formatCurrency(totalRevenue)}</p>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Total Loads Supplied</CardTitle>
+                    <CardDescription>Total number of water loads delivered.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-3xl font-bold">{totalLoads.toLocaleString()}</p>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Total Expenses</CardTitle>
+                    <CardDescription>Total operational business expenses.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-3xl font-bold">{formatCurrency(totalExpenses)}</p>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Net Profit</CardTitle>
+                    <CardDescription>Revenue minus costs and expenses.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <p className={`text-3xl font-bold ${netProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(netProfit)}</p>
+                </CardContent>
+            </Card>
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+            <Card>
+                <CardHeader>
+                <CardTitle>Last 7 Days - Daily Loads</CardTitle>
+                <CardDescription>Total water loads supplied each day over the past week.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                <ChartContainer config={{}} className="h-[300px] w-full">
+                    <ResponsiveContainer>
+                    <BarChart data={dailyLoadsData}>
+                        <CartesianGrid vertical={false} />
+                        <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} />
+                        <YAxis />
+                        <Tooltip content={<ChartTooltipContent />} />
+                        <Bar dataKey="loads" fill="hsl(var(--primary))" radius={4} />
+                    </BarChart>
+                    </ResponsiveContainer>
+                </ChartContainer>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                <CardTitle>Loads by Vendor</CardTitle>
+                 <CardDescription>Distribution of total loads supplied by each vendor.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                <ChartContainer config={{}} className="h-[300px] w-full">
+                    <ResponsiveContainer>
+                    <PieChart>
+                        <Tooltip 
+                            cursor={false}
+                            content={<ChartTooltipContent hideLabel />}
+                        />
+                        <Pie data={vendorLoadData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} strokeWidth={5} >
+                            {vendorLoadData.map((_entry, index) => (
+                                <Cell key={`cell-${index}`} fill={VENDOR_COLORS[index % VENDOR_COLORS.length]} />
+                            ))}
+                        </Pie>
+                        <Legend />
+                    </PieChart>
+                    </ResponsiveContainer>
+                </ChartContainer>
+                </CardContent>
+            </Card>
+        </div>
     </div>
   )
 }
