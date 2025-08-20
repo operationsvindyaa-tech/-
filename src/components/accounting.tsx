@@ -1,14 +1,20 @@
 
 "use client";
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { Entry } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { format, subMonths, startOfMonth, endOfMonth } from 'date-fns';
+import { format, subMonths, startOfMonth, endOfMonth, eachMonthOfInterval, startOfDay } from 'date-fns';
+import { DateRange } from 'react-day-picker';
+import { Button } from './ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { Calendar as CalendarIcon } from 'lucide-react';
+import { Calendar } from './ui/calendar';
+import { cn } from '@/lib/utils';
 
 interface AccountingProps {
     entries: Entry[];
@@ -19,6 +25,12 @@ const formatCurrency = (amount: number) => {
 };
 
 export default function Accounting({ entries }: AccountingProps) {
+    const defaultDateRange: DateRange = {
+        from: startOfMonth(subMonths(new Date(), 5)),
+        to: new Date(),
+    };
+    const [date, setDate] = useState<DateRange | undefined>(defaultDateRange);
+
 
     const { 
         totalRevenue,
@@ -45,18 +57,27 @@ export default function Accounting({ entries }: AccountingProps) {
             .sort((a, b) => b.date.getTime() - a.date.getTime())
             .slice(0, 5);
 
-        const last6Months = Array.from({ length: 6 }, (_, i) => subMonths(new Date(), i)).reverse();
-        const monthlyData = last6Months.map(monthDate => {
+        const filteredEntries = entries.filter(entry => {
+            if (!date?.from) return true;
+            const entryDate = startOfDay(entry.date);
+            const fromDate = startOfDay(date.from);
+            const toDate = date.to ? startOfDay(date.to) : fromDate;
+            return entryDate >= fromDate && entryDate <= toDate;
+        });
+
+        const monthIntervals = date?.from && date?.to ? eachMonthOfInterval({ start: date.from, end: date.to }) : [];
+
+        const monthlyData = monthIntervals.map(monthDate => {
             const start = startOfMonth(monthDate);
             const end = endOfMonth(monthDate);
-            
-            const monthEntries = entries.filter(e => e.date >= start && e.date <= end);
-            
+
+            const monthEntries = filteredEntries.filter(e => e.date >= start && e.date <= end);
+
             const revenue = monthEntries.reduce((sum, entry) => sum + (entry.amountReceived || 0), 0);
             const cost = monthEntries.reduce((sum, entry) => sum + (entry.loadNumbers * entry.costPerLoad), 0);
 
             return {
-                name: format(monthDate, 'MMM'),
+                name: format(monthDate, 'MMM yyyy'),
                 revenue,
                 cost,
                 profit: revenue - cost
@@ -90,7 +111,7 @@ export default function Accounting({ entries }: AccountingProps) {
             monthlyPerformance: monthlyData,
             vendorSummary: summary,
         };
-    }, [entries]);
+    }, [entries, date]);
 
     const getStatusBadgeVariant = (status: string) => {
         switch (status) {
@@ -184,17 +205,53 @@ export default function Accounting({ entries }: AccountingProps) {
                 </Card>
 
                 <Card>
-                    <CardHeader>
-                        <CardTitle>Monthly Performance (Last 6 Months)</CardTitle>
+                    <CardHeader className="flex flex-row items-center justify-between">
+                        <CardTitle>Monthly Performance</CardTitle>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                            <Button
+                                id="date"
+                                variant={"outline"}
+                                className={cn(
+                                "w-[260px] justify-start text-left font-normal",
+                                !date && "text-muted-foreground"
+                                )}
+                            >
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {date?.from ? (
+                                date.to ? (
+                                    <>
+                                    {format(date.from, "LLL dd, y")} -{" "}
+                                    {format(date.to, "LLL dd, y")}
+                                    </>
+                                ) : (
+                                    format(date.from, "LLL dd, y")
+                                )
+                                ) : (
+                                <span>Pick a date</span>
+                                )}
+                            </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="end">
+                            <Calendar
+                                initialFocus
+                                mode="range"
+                                defaultMonth={date?.from}
+                                selected={date}
+                                onSelect={setDate}
+                                numberOfMonths={2}
+                            />
+                            </PopoverContent>
+                        </Popover>
                     </CardHeader>
                     <CardContent>
                         <ChartContainer config={{}} className="h-[300px] w-full">
                             <ResponsiveContainer>
                                 <BarChart data={monthlyPerformance}>
                                     <CartesianGrid vertical={false} />
-                                    <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
-                                    <YAxis />
-                                    <Tooltip content={<ChartTooltipContent />} />
+                                    <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
+                                    <YAxis tickFormatter={(value) => formatCurrency(value as number).replace('₹', '₹ ')} />
+                                    <Tooltip content={<ChartTooltipContent formatter={(value) => formatCurrency(value as number)} />} />
                                     <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={4} />
                                     <Bar dataKey="cost" fill="hsl(var(--destructive))" radius={4} />
                                     <Bar dataKey="profit" fill="hsl(var(--accent))" radius={4} />
