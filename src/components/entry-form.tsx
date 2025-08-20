@@ -24,6 +24,7 @@ interface EntryFormProps {
   setIsOpen: (open: boolean) => void;
   entry: Entry | null;
   onSubmit: (data: EntryFormValues) => void;
+  vendorNames: string[];
 }
 
 const timeEntrySchema = z.object({
@@ -62,7 +63,7 @@ const formatAMPMToTimeParts = (ampmTime: string): { hour: string; minute: string
 const hoursOptions = Array.from({ length: 12 }, (_, i) => (i + 1).toString().padStart(2, '0'));
 const minutesOptions = Array.from({ length: 60 }, (_, i) => i.toString().padStart(2, '0'));
 
-export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryFormProps) {
+export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit, vendorNames }: EntryFormProps) {
   const form = useForm<FormSchemaType>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -135,7 +136,14 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit }: EntryF
                 <FormField control={form.control} name="vendorName" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Vendor Name</FormLabel>
-                    <FormControl><Input placeholder="e.g., Anand Water Supply" {...field} /></FormControl>
+                    <FormControl>
+                        <>
+                            <Input list="vendor-names" placeholder="e.g., Anand Water Supply" {...field} />
+                            <datalist id="vendor-names">
+                                {vendorNames.map(name => <option key={name} value={name} />)}
+                            </datalist>
+                        </>
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />

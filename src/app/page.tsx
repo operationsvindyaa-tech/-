@@ -60,6 +60,10 @@ export default function Home() {
   const sortedEntries = useMemo(() => {
     return [...entries].sort((a, b) => b.date.getTime() - a.date.getTime());
   }, [entries]);
+
+  const vendorNames = useMemo(() => {
+    return Array.from(new Set(entries.map(e => e.vendorName)));
+  }, [entries]);
   
   const handleDownloadExcel = () => {
     const dataToExport = entries.map(entry => ({
@@ -289,6 +293,7 @@ export default function Home() {
           setIsOpen={setIsFormOpen}
           entry={editingEntry}
           onSubmit={handleFormSubmit}
+          vendorNames={vendorNames}
         />
         
         <PredictDeliveryDialog
