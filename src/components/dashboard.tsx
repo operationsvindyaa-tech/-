@@ -2,12 +2,14 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { Bar, BarChart, CartesianGrid, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend, Cell } from "recharts"
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { format, subDays } from "date-fns"
 import type { Entry, Expense } from "@/lib/types"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "./ui/table"
+import { ScrollArea } from "./ui/scroll-area"
 
 interface DashboardProps {
   entries: Entry[]
@@ -17,15 +19,6 @@ interface DashboardProps {
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 }).format(amount);
 };
-
-const VENDOR_COLORS = [
-  "hsl(var(--chart-1))",
-  "hsl(var(--chart-2))",
-  "hsl(var(--chart-3))",
-  "hsl(var(--chart-4))",
-  "hsl(var(--chart-5))",
-  "hsl(var(--primary))",
-];
 
 
 export default function Dashboard({ entries, expenses }: DashboardProps) {
@@ -163,25 +156,35 @@ export default function Dashboard({ entries, expenses }: DashboardProps) {
             <Card>
                 <CardHeader>
                 <CardTitle>Loads by Vendor</CardTitle>
-                 <CardDescription>Distribution of total loads supplied by each vendor.</CardDescription>
+                 <CardDescription>Total loads supplied by each vendor.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                <ChartContainer config={{}} className="h-[300px] w-full">
-                    <ResponsiveContainer>
-                    <PieChart>
-                        <Tooltip 
-                            cursor={false}
-                            content={<ChartTooltipContent hideLabel />}
-                        />
-                        <Pie data={vendorLoadData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} strokeWidth={5} >
-                            {vendorLoadData.map((_entry, index) => (
-                                <Cell key={`cell-${index}`} fill={VENDOR_COLORS[index % VENDOR_COLORS.length]} />
-                            ))}
-                        </Pie>
-                        <Legend />
-                    </PieChart>
-                    </ResponsiveContainer>
-                </ChartContainer>
+                    <ScrollArea className="h-[300px]">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Vendor Name</TableHead>
+                                    <TableHead className="text-right">Total Loads</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {vendorLoadData.map((vendor) => (
+                                    <TableRow key={vendor.name}>
+                                        <TableCell className="font-medium">{vendor.name}</TableCell>
+                                        <TableCell className="text-right">{vendor.value.toLocaleString()}</TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                            <TableFooter>
+                                <TableRow>
+                                    <TableHead>Total</TableHead>
+                                    <TableHead className="text-right font-bold">
+                                        {totalLoads.toLocaleString()}
+                                    </TableHead>
+                                </TableRow>
+                            </TableFooter>
+                        </Table>
+                    </ScrollArea>
                 </CardContent>
             </Card>
         </div>
