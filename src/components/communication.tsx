@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
+import { format } from 'date-fns';
 
 interface CommunicationProps {
   vendors: Vendor[];
@@ -30,36 +31,56 @@ const formatCurrency = (amount: number) => {
 
 export default function Communication({ vendors, entries }: CommunicationProps) {
   const [isReminderOpen, setIsReminderOpen] = useState(false);
-  const [selectedVendor, setSelectedVendor] = useState<VendorWithBalance | null>(null);
+  const [selectedVendor, setSelectedVendor] = useState<Vendor | VendorWithBalance | null>(null);
   const [message, setMessage] = useState('');
+  const [reminderType, setReminderType] = useState<'payment' | 'loadUpdate' | null>(null);
   const { toast } = useToast();
 
-  const vendorsWithBalance = useMemo(() => {
+  const { vendorsWithBalance, vendorsWithoutTodayEntry } = useMemo(() => {
+    // Calculate balances
     const vendorBalances: Record<string, number> = {};
-
     entries.forEach(entry => {
       const totalCost = entry.loadNumbers * entry.costPerLoad;
       const amountPaid = entry.amountReceived || 0;
       const balance = totalCost - amountPaid;
-      
       if (!vendorBalances[entry.vendorName]) {
         vendorBalances[entry.vendorName] = 0;
       }
       vendorBalances[entry.vendorName] += balance;
     });
 
-    return vendors
+    const vendorsWithOutstandingBalance = vendors
       .map(vendor => ({
         ...vendor,
         balance: vendorBalances[vendor.name] || 0,
       }))
       .filter(vendor => vendor.balance > 0)
       .sort((a, b) => b.balance - a.balance);
+      
+    // Find vendors without today's entry
+    const todayStr = format(new Date(), 'yyyy-MM-dd');
+    const vendorsWithTodayEntry = new Set(
+        entries
+            .filter(e => format(e.date, 'yyyy-MM-dd') === todayStr)
+            .map(e => e.vendorName)
+    );
+    const vendorsMissingEntry = vendors.filter(v => !vendorsWithTodayEntry.has(v.name));
+
+    return { 
+        vendorsWithBalance: vendorsWithOutstandingBalance, 
+        vendorsWithoutTodayEntry: vendorsMissingEntry
+    };
   }, [vendors, entries]);
 
-  const handleOpenReminder = (vendor: VendorWithBalance) => {
+  const handleOpenReminder = (vendor: Vendor | VendorWithBalance, type: 'payment' | 'loadUpdate') => {
     setSelectedVendor(vendor);
-    const template = `Dear ${vendor.contactPerson || vendor.name},\n\nThis is a friendly reminder regarding the outstanding payment of ${formatCurrency(vendor.balance)} for the water supply services.\n\nPlease let us know when we can expect the payment.\n\nThank you,\nVindyaa Aqua Services`;
+    setReminderType(type);
+    let template = '';
+    if (type === 'payment' && 'balance' in vendor) {
+      template = `Dear ${vendor.contactPerson || vendor.name},\n\nThis is a friendly reminder regarding the outstanding payment of ${formatCurrency(vendor.balance)} for the water supply services.\n\nPlease let us know when we can expect the payment.\n\nThank you,\nVindyaa Aqua Services`;
+    } else if (type === 'loadUpdate') {
+      template = `Dear ${vendor.contactPerson || vendor.name},\n\nThis is a friendly reminder to please provide the load details for today, ${format(new Date(), 'MMMM dd, yyyy')}.\n\nThank you,\nVindyaa Aqua Services`;
+    }
     setMessage(template);
     setIsReminderOpen(true);
   };
@@ -82,12 +103,18 @@ export default function Communication({ vendors, entries }: CommunicationProps) 
     window.open(whatsappUrl, '_blank');
     setIsReminderOpen(false);
   };
+  
+  const getDialogTitle = () => {
+      if (reminderType === 'payment') return 'Send Payment Reminder';
+      if (reminderType === 'loadUpdate') return 'Send Load Update Reminder';
+      return 'Send Reminder';
+  }
 
   return (
-    <>
+    <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Vendor Communication</CardTitle>
+          <CardTitle>Payment Reminders</CardTitle>
           <CardDescription>Send payment reminders to vendors with outstanding balances.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -112,7 +139,7 @@ export default function Communication({ vendors, entries }: CommunicationProps) 
                       {formatCurrency(vendor.balance)}
                     </TableCell>
                     <TableCell className="text-center">
-                      <Button size="sm" onClick={() => handleOpenReminder(vendor)} disabled={!vendor.phoneNumber}>
+                      <Button size="sm" onClick={() => handleOpenReminder(vendor, 'payment')} disabled={!vendor.phoneNumber}>
                         Send Reminder
                       </Button>
                     </TableCell>
@@ -129,11 +156,52 @@ export default function Communication({ vendors, entries }: CommunicationProps) 
           </Table>
         </CardContent>
       </Card>
+      
+      <Card>
+        <CardHeader>
+          <CardTitle>Load Update Reminders</CardTitle>
+          <CardDescription>Remind vendors to submit their load details for today.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Vendor Name</TableHead>
+                <TableHead>Contact Person</TableHead>
+                <TableHead>Phone Number</TableHead>
+                <TableHead className="text-center">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {vendorsWithoutTodayEntry.length > 0 ? (
+                vendorsWithoutTodayEntry.map((vendor) => (
+                  <TableRow key={vendor.id}>
+                    <TableCell className="font-medium">{vendor.name}</TableCell>
+                    <TableCell>{vendor.contactPerson || 'N/A'}</TableCell>
+                    <TableCell>{vendor.phoneNumber || 'N/A'}</TableCell>
+                    <TableCell className="text-center">
+                      <Button size="sm" onClick={() => handleOpenReminder(vendor, 'loadUpdate')} disabled={!vendor.phoneNumber}>
+                        Send Reminder
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center text-muted-foreground">
+                    All vendors have submitted their loads for today.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
       <Dialog open={isReminderOpen} onOpenChange={setIsReminderOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Send Payment Reminder</DialogTitle>
+            <DialogTitle>{getDialogTitle()}</DialogTitle>
             <DialogDescription>
               To: {selectedVendor?.name} ({selectedVendor?.phoneNumber})
             </DialogDescription>
@@ -155,6 +223,6 @@ export default function Communication({ vendors, entries }: CommunicationProps) 
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   );
 }
