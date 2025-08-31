@@ -76,10 +76,6 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
               <span>Enter Dashboard</span>
               <MoveRight className="ml-2 h-5 w-5" />
             </Button>
-            <Button size="lg" variant="outline" onClick={onGetStarted}>
-              <span>Go to Main Screen</span>
-              <MoveRight className="ml-2 h-5 w-5" />
-            </Button>
         </div>
       </main>
     </div>
