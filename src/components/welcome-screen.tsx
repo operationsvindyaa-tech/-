@@ -2,21 +2,64 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { Droplets, MoveRight } from 'lucide-react';
+import { Droplets, MoveRight, Upload } from 'lucide-react';
 import Image from 'next/image';
+import { useState, useRef, useEffect } from 'react';
 
 interface WelcomeScreenProps {
   onGetStarted: () => void;
 }
 
-const images = [
+const initialImages = [
   { id: 'img1', src: "https://picsum.photos/seed/water-drop/400/400", hint: "water drop" },
   { id: 'img2', src: "https://picsum.photos/seed/water-tanker/400/400", hint: "water tanker" },
   { id: 'img3', src: "https://picsum.photos/seed/watering-trees/400/400", hint: "watering trees" },
 ];
 
-
 export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
+  const [images, setImages] = useState(initialImages);
+  const fileInputRefs = {
+    img1: useRef<HTMLInputElement>(null),
+    img2: useRef<HTMLInputElement>(null),
+    img3: useRef<HTMLInputElement>(null),
+  };
+
+  useEffect(() => {
+    try {
+      const savedImages = localStorage.getItem('welcomeImages');
+      if (savedImages) {
+        setImages(JSON.parse(savedImages));
+      }
+    } catch (error) {
+        console.error("Failed to load images from local storage", error);
+        // If parsing fails, stick with initial images
+        setImages(initialImages);
+    }
+  }, []);
+
+  const handleImageUpload = (id: keyof typeof fileInputRefs, event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const newImages = images.map((img) => 
+          img.id === id ? { ...img, src: e.target?.result as string } : img
+        );
+        setImages(newImages);
+        try {
+            localStorage.setItem('welcomeImages', JSON.stringify(newImages));
+        } catch (error) {
+            console.error("Failed to save images to local storage", error);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const triggerFileInput = (id: keyof typeof fileInputRefs) => {
+    fileInputRefs[id].current?.click();
+  };
+
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background p-4 text-center">
       <div className="absolute inset-0 z-0">
@@ -56,6 +99,22 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
                     className="transition-transform duration-300 group-hover:scale-105"
                     data-ai-hint={image.hint}
                 />
+                <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
+                    <input
+                        type="file"
+                        accept="image/*"
+                        ref={fileInputRefs[image.id as keyof typeof fileInputRefs]}
+                        className="hidden"
+                        onChange={(e) => handleImageUpload(image.id as keyof typeof fileInputRefs, e)}
+                    />
+                    <Button
+                        variant="outline"
+                        onClick={() => triggerFileInput(image.id as keyof typeof fileInputRefs)}
+                    >
+                        <Upload className="mr-2 h-4 w-4" />
+                        Upload Image
+                    </Button>
+                </div>
               </div>
             ))}
         </div>
