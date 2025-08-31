@@ -2,12 +2,69 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { Droplets, MoveRight } from 'lucide-react';
+import { Droplets, MoveRight, UploadCloud } from 'lucide-react';
 import Image from 'next/image';
+import { useState, useRef } from 'react';
 
 interface WelcomeScreenProps {
   onGetStarted: () => void;
 }
+
+interface ImageUploaderProps {
+  initialSrc: string;
+  alt: string;
+  hint: string;
+}
+
+function ImageUploader({ initialSrc, alt, hint }: ImageUploaderProps) {
+  const [imageSrc, setImageSrc] = useState(initialSrc);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setImageSrc(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  return (
+    <div className="group relative aspect-square overflow-hidden rounded-lg">
+      <Image
+        src={imageSrc}
+        alt={alt}
+        fill
+        style={{ objectFit: 'cover' }}
+        className="transition-transform duration-300 group-hover:scale-105"
+        data-ai-hint={hint}
+      />
+      <div 
+        className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100"
+        onClick={handleClick}
+      >
+        <div className="flex flex-col items-center text-white">
+          <UploadCloud className="h-8 w-8" />
+          <span className="mt-2 text-sm font-semibold">Upload Image</span>
+        </div>
+      </div>
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileChange}
+        className="hidden"
+        accept="image/*"
+      />
+    </div>
+  );
+}
+
 
 export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
   return (
@@ -39,36 +96,21 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
         </p>
 
         <div className="mt-10 grid w-full max-w-md grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="relative aspect-square overflow-hidden rounded-lg">
-                 <Image
-                    src="https://picsum.photos/seed/clean-water/400/400"
-                    alt="Clean water"
-                    fill
-                    style={{ objectFit: 'cover' }}
-                    className="transition-transform duration-300 hover:scale-105"
-                    data-ai-hint="clean water"
-                />
-            </div>
-             <div className="relative aspect-square overflow-hidden rounded-lg">
-                <Image
-                    src="https://picsum.photos/seed/water-tanker/400/400"
-                    alt="Water tanker truck"
-                    fill
-                    style={{ objectFit: 'cover' }}
-                    className="transition-transform duration-300 hover:scale-105"
-                     data-ai-hint="water tanker"
-                />
-            </div>
-             <div className="relative aspect-square overflow-hidden rounded-lg">
-                <Image
-                    src="https://picsum.photos/seed/water-supply/400/400"
-                    alt="Water supply"
-                    fill
-                    style={{ objectFit: 'cover' }}
-                    className="transition-transform duration-300 hover:scale-105"
-                    data-ai-hint="water supply"
-                />
-            </div>
+            <ImageUploader 
+              initialSrc="https://picsum.photos/seed/clean-water-stream/400/400"
+              alt="Clean water"
+              hint="clean water"
+            />
+            <ImageUploader
+              initialSrc="https://picsum.photos/seed/water-tanker-truck/400/400"
+              alt="Water tanker truck"
+              hint="water tanker"
+            />
+            <ImageUploader
+              initialSrc="https://picsum.photos/seed/water-well-drilling/400/400"
+              alt="Water borewell"
+              hint="water borewell"
+            />
         </div>
         
         <div className="mt-12 flex flex-col sm:flex-row gap-4">
