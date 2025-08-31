@@ -1,68 +1,22 @@
 
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Droplets, MoveRight, Upload } from 'lucide-react';
+import { Droplets, MoveRight } from 'lucide-react';
 import Image from 'next/image';
 
 interface WelcomeScreenProps {
   onGetStarted: () => void;
 }
 
-const initialImages = [
-  { id: 'img1', src: "https://picsum.photos/seed/water-clean/400/400", hint: "clean water" },
+const images = [
+  { id: 'img1', src: "https://picsum.photos/seed/water-drop/400/400", hint: "water drop" },
   { id: 'img2', src: "https://picsum.photos/seed/water-tanker/400/400", hint: "water tanker" },
-  { id: 'img3', src: "https://picsum.photos/seed/water-supply-2/400/400", hint: "water supply" },
+  { id: 'img3', src: "https://picsum.photos/seed/watering-trees/400/400", hint: "watering trees" },
 ];
 
-const LOCAL_STORAGE_KEY = 'welcomeScreenImages';
 
 export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
-  const [images, setImages] = useState(initialImages);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [uploadTarget, setUploadTarget] = useState<string | null>(null);
-  
-  // Load images from local storage on initial render
-  useEffect(() => {
-    try {
-      const storedImages = window.localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (storedImages) {
-        setImages(JSON.parse(storedImages));
-      }
-    } catch (error) {
-      console.error("Failed to load images from local storage", error);
-    }
-  }, []);
-
-  const handleUploadClick = (imageId: string) => {
-    setUploadTarget(imageId);
-    fileInputRef.current?.click();
-  };
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files && event.target.files[0] && uploadTarget) {
-      const file = event.target.files[0];
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const newSrc = e.target?.result as string;
-        setImages(currentImages => {
-          const newImages = currentImages.map(img =>
-            img.id === uploadTarget ? { ...img, src: newSrc } : img
-          );
-          // Save the new state to local storage
-          try {
-            window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(newImages));
-          } catch (error) {
-             console.error("Failed to save images to local storage", error);
-          }
-          return newImages;
-        });
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background p-4 text-center">
       <div className="absolute inset-0 z-0">
@@ -102,12 +56,6 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
                     className="transition-transform duration-300 group-hover:scale-105"
                     data-ai-hint={image.hint}
                 />
-                <div className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 transition-opacity group-hover:opacity-100">
-                    <Button variant="secondary" size="sm" onClick={() => handleUploadClick(image.id)}>
-                        <Upload className="mr-2 h-4 w-4" />
-                        Upload Image
-                    </Button>
-                </div>
               </div>
             ))}
         </div>
@@ -118,14 +66,6 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
               <MoveRight className="ml-2 h-5 w-5" />
             </Button>
         </div>
-        
-        <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleFileChange}
-            className="hidden"
-            accept="image/*"
-        />
       </main>
     </div>
   );
