@@ -376,7 +376,7 @@ export default function Communication({ vendors, entries }: CommunicationProps) 
                 <div className="space-y-2">
                     <Label htmlFor="template-content">Template Content</Label>
                     <Textarea id="template-content" value={templateContent} onChange={e => setTemplateContent(e.target.value)} rows={8} placeholder="Enter your message template here..." />
-                    <p className="text-xs text-muted-foreground">Use placeholders: `{{contactPerson}}`, `{{balance}}`, `{{todayDate}}`</p>
+                    <p className="text-xs text-muted-foreground">Use placeholders: {'{{contactPerson}}'}, {'{{balance}}'}, {'{{todayDate}}'}</p>
                 </div>
             </div>
             <DialogFooter>
@@ -389,5 +389,3 @@ export default function Communication({ vendors, entries }: CommunicationProps) 
     </div>
   );
 }
-
-    
