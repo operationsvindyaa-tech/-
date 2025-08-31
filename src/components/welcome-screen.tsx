@@ -61,12 +61,12 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
             </div>
              <div className="relative aspect-square overflow-hidden rounded-lg">
                 <Image
-                    src="https://picsum.photos/seed/borewell-drilling/400/400"
-                    alt="Water borewell machine"
+                    src="https://picsum.photos/seed/water-supply/400/400"
+                    alt="Water supply"
                     fill
                     style={{ objectFit: 'cover' }}
                     className="transition-transform duration-300 hover:scale-105"
-                    data-ai-hint="borewell drilling"
+                    data-ai-hint="water supply"
                 />
             </div>
         </div>
