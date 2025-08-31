@@ -15,12 +15,12 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background p-4 text-center">
       <div className="absolute inset-0 z-0">
         <Image
-          src="https://picsum.photos/seed/flowing-water/1920/1080"
-          alt="Flowing water background"
+          src="https://picsum.photos/seed/water-ripples/1920/1080"
+          alt="Water ripples background"
           fill
           style={{ objectFit: 'cover' }}
           className="opacity-20"
-          data-ai-hint="flowing water"
+          data-ai-hint="water ripples"
           priority
         />
         <div className="absolute inset-0 bg-gradient-to-b from-background/50 to-background"></div>
@@ -43,20 +43,20 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
             <div className="flex flex-col items-center gap-2">
                 <div className="group relative aspect-square w-full overflow-hidden rounded-lg">
                     <Image
-                        src="https://picsum.photos/seed/clean-water-stream/400/400"
-                        alt="Clean water"
+                        src="https://picsum.photos/seed/water-filtration/400/400"
+                        alt="Water filtration system"
                         fill
                         style={{ objectFit: 'cover' }}
                         className="transition-transform duration-300 group-hover:scale-105"
-                        data-ai-hint="clean water"
+                        data-ai-hint="water filtration"
                     />
                 </div>
             </div>
             <div className="flex flex-col items-center gap-2">
                 <div className="group relative aspect-square w-full overflow-hidden rounded-lg">
                     <Image
-                        src="https://picsum.photos/seed/water-tanker-truck/400/400"
-                        alt="Water tanker truck"
+                        src="https://picsum.photos/seed/modern-tanker/400/400"
+                        alt="Modern water tanker truck"
                         fill
                         style={{ objectFit: 'cover' }}
                         className="transition-transform duration-300 group-hover:scale-105"
@@ -67,12 +67,12 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
             <div className="flex flex-col items-center gap-2">
                 <div className="group relative aspect-square w-full overflow-hidden rounded-lg">
                     <Image
-                        src="https://picsum.photos/seed/water-supply-pipe/400/400"
-                        alt="Water supply"
+                        src="https://picsum.photos/seed/water-pump/400/400"
+                        alt="Water pump"
                         fill
                         style={{ objectFit: 'cover' }}
                         className="transition-transform duration-300 group-hover:scale-105"
-                        data-ai-hint="water supply"
+                        data-ai-hint="water pump"
                     />
                 </div>
             </div>
