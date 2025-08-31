@@ -14,7 +14,7 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background p-4 text-center">
       <div className="absolute inset-0 z-0">
         <Image
-          src="https://picsum.photos/seed/water-delivery/1920/1080"
+          src="https://picsum.photos/seed/flowing-water/1920/1080"
           alt="Flowing Water"
           fill
           style={{ objectFit: 'cover' }}
@@ -41,7 +41,7 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
         <div className="mt-10 grid w-full max-w-md grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="relative aspect-square overflow-hidden rounded-lg">
                  <Image
-                    src="https://picsum.photos/seed/pure-water/400/400"
+                    src="https://picsum.photos/seed/water-source/400/400"
                     alt="Clean water"
                     fill
                     style={{ objectFit: 'cover' }}
@@ -51,7 +51,7 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
             </div>
              <div className="relative aspect-square overflow-hidden rounded-lg">
                 <Image
-                    src="https://picsum.photos/seed/water-tanker/400/400"
+                    src="https://picsum.photos/seed/delivery-truck/400/400"
                     alt="Water tanker truck"
                     fill
                     style={{ objectFit: 'cover' }}
@@ -61,7 +61,7 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
             </div>
              <div className="relative aspect-square overflow-hidden rounded-lg">
                 <Image
-                    src="https://picsum.photos/seed/water-borewell/400/400"
+                    src="https://picsum.photos/seed/drilling-rig/400/400"
                     alt="Water borewell machine"
                     fill
                     style={{ objectFit: 'cover' }}
