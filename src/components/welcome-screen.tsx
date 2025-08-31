@@ -1,21 +1,46 @@
 
 'use client';
 
+import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Droplets, MoveRight } from 'lucide-react';
+import { Droplets, MoveRight, Upload } from 'lucide-react';
 import Image from 'next/image';
 
 interface WelcomeScreenProps {
   onGetStarted: () => void;
 }
 
-const images = [
-  { src: "https://picsum.photos/seed/aqua-one/400/400", hint: "clean water" },
-  { src: "https://picsum.photos/seed/aqua-two/400/400", hint: "water tanker" },
-  { src: "https://picsum.photos/seed/aqua-three/400/400", hint: "water supply" },
+const initialImages = [
+  { id: 'img1', src: "https://picsum.photos/seed/aqua-one/400/400", hint: "clean water" },
+  { id: 'img2', src: "https://picsum.photos/seed/aqua-two/400/400", hint: "water tanker" },
+  { id: 'img3', src: "https://picsum.photos/seed/aqua-three/400/400", hint: "water supply" },
 ];
 
 export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
+  const [images, setImages] = useState(initialImages);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadTarget, setUploadTarget] = useState<string | null>(null);
+
+  const handleUploadClick = (imageId: string) => {
+    setUploadTarget(imageId);
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (event.target.files && event.target.files[0] && uploadTarget) {
+      const file = event.target.files[0];
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setImages(currentImages =>
+          currentImages.map(img =>
+            img.id === uploadTarget ? { ...img, src: e.target?.result as string } : img
+          )
+        );
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background p-4 text-center">
       <div className="absolute inset-0 z-0">
@@ -45,18 +70,22 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
         </p>
 
         <div className="mt-10 grid w-full max-w-2xl grid-cols-1 gap-6 sm:grid-cols-3">
-            {images.map((image, index) => (
-              <div key={index} className="flex flex-col items-center gap-2">
+            {images.map((image) => (
+              <div key={image.id} className="flex flex-col items-center gap-2">
                 <div className="group relative aspect-square w-full overflow-hidden rounded-lg">
                     <Image
                         src={image.src}
-                        alt={`Feature image ${index + 1}`}
+                        alt={`Feature image for ${image.hint}`}
                         fill
                         style={{ objectFit: 'cover' }}
                         className="transition-transform duration-300 group-hover:scale-105"
                         data-ai-hint={image.hint}
                     />
                 </div>
+                <Button variant="outline" size="sm" onClick={() => handleUploadClick(image.id)}>
+                    <Upload className="mr-2 h-4 w-4" />
+                    Upload Image
+                </Button>
               </div>
             ))}
         </div>
@@ -67,6 +96,14 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
               <MoveRight className="ml-2 h-5 w-5" />
             </Button>
         </div>
+        
+        <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFileChange}
+            className="hidden"
+            accept="image/*"
+        />
       </main>
     </div>
   );
