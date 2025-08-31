@@ -55,6 +55,10 @@ export default function Home() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
+  const sortedEntries = useMemo(() => {
+    return [...entries].sort((a, b) => b.date.getTime() - a.date.getTime());
+  }, [entries]);
+
   if (showWelcome) {
     return <WelcomeScreen onGetStarted={() => setShowWelcome(false)} />;
   }
@@ -105,10 +109,6 @@ export default function Home() {
     setEntries(entries.filter(e => e.id !== id));
   }
 
-  const sortedEntries = useMemo(() => {
-    return [...entries].sort((a, b) => b.date.getTime() - a.date.getTime());
-  }, [entries]);
-  
   const handleDownloadExcel = () => {
     const dataToExport = entries.map(entry => ({
       'Date': entry.date.toLocaleDateString(),
