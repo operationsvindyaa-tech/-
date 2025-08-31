@@ -14,12 +14,12 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background p-4 text-center">
       <div className="absolute inset-0 z-0">
         <Image
-          src="https://picsum.photos/seed/water-droplets/1920/1080"
-          alt="Water droplets"
+          src="https://picsum.photos/seed/flowing-water/1920/1080"
+          alt="Flowing water background"
           fill
           style={{ objectFit: 'cover' }}
           className="opacity-20"
-          data-ai-hint="water droplets"
+          data-ai-hint="flowing water"
           priority
         />
         <div className="absolute inset-0 bg-gradient-to-b from-background/50 to-background"></div>
@@ -41,7 +41,7 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
         <div className="mt-10 grid w-full max-w-md grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="relative aspect-square overflow-hidden rounded-lg">
                  <Image
-                    src="https://picsum.photos/seed/clean-water-source/400/400"
+                    src="https://picsum.photos/seed/clean-water/400/400"
                     alt="Clean water"
                     fill
                     style={{ objectFit: 'cover' }}
@@ -51,7 +51,7 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
             </div>
              <div className="relative aspect-square overflow-hidden rounded-lg">
                 <Image
-                    src="https://picsum.photos/seed/water-tanker-delivery/400/400"
+                    src="https://picsum.photos/seed/water-tanker/400/400"
                     alt="Water tanker truck"
                     fill
                     style={{ objectFit: 'cover' }}
@@ -61,12 +61,12 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
             </div>
              <div className="relative aspect-square overflow-hidden rounded-lg">
                 <Image
-                    src="https://picsum.photos/seed/borewell-drilling-rig/400/400"
+                    src="https://picsum.photos/seed/borewell-drilling/400/400"
                     alt="Water borewell machine"
                     fill
                     style={{ objectFit: 'cover' }}
                     className="transition-transform duration-300 hover:scale-105"
-                    data-ai-hint="water borewell"
+                    data-ai-hint="borewell drilling"
                 />
             </div>
         </div>
