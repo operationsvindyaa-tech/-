@@ -1,0 +1,81 @@
+
+'use client';
+
+import { Button } from '@/components/ui/button';
+import { Droplets, MoveRight } from 'lucide-react';
+import Image from 'next/image';
+
+interface WelcomeScreenProps {
+  onGetStarted: () => void;
+}
+
+export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
+  return (
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background p-4 text-center">
+      <div className="absolute inset-0 z-0">
+        <Image
+          src="https://picsum.photos/1920/1080"
+          alt="Flowing Water"
+          fill
+          style={{ objectFit: 'cover' }}
+          className="opacity-20"
+          data-ai-hint="water texture"
+          priority
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-background/50 to-background"></div>
+      </div>
+      
+      <main className="relative z-10 flex w-full max-w-4xl flex-col items-center">
+        <div className="mb-6 animate-bounce">
+          <Droplets className="h-20 w-20 text-primary" />
+        </div>
+        
+        <h1 className="text-5xl font-bold tracking-tight text-foreground md:text-7xl">
+          Vindyaa Aqua Services
+        </h1>
+        
+        <p className="mt-4 max-w-2xl text-lg text-muted-foreground md:text-xl">
+          Your Reliable Partner for Pure Water Supply.
+        </p>
+
+        <div className="mt-10 grid w-full max-w-md grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="relative aspect-square overflow-hidden rounded-lg">
+                 <Image
+                    src="https://picsum.photos/400/400"
+                    alt="Water tanker truck"
+                    fill
+                    style={{ objectFit: 'cover' }}
+                    className="transition-transform duration-300 hover:scale-105"
+                    data-ai-hint="water tanker"
+                />
+            </div>
+             <div className="relative aspect-square overflow-hidden rounded-lg">
+                <Image
+                    src="https://picsum.photos/401/401"
+                    alt="Clean water splashing"
+                    fill
+                    style={{ objectFit: 'cover' }}
+                    className="transition-transform duration-300 hover:scale-105"
+                     data-ai-hint="water splash"
+                />
+            </div>
+             <div className="relative aspect-square overflow-hidden rounded-lg">
+                <Image
+                    src="https://picsum.photos/402/402"
+                    alt="Water pipes and infrastructure"
+                    fill
+                    style={{ objectFit: 'cover' }}
+                    className="transition-transform duration-300 hover:scale-105"
+                    data-ai-hint="water pipes"
+                />
+            </div>
+        </div>
+        
+        <Button size="lg" className="mt-12" onClick={onGetStarted}>
+          <span>Enter Dashboard</span>
+          <MoveRight className="ml-2 h-5 w-5" />
+        </Button>
+      </main>
+    </div>
+  );
+}

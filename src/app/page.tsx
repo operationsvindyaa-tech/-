@@ -18,6 +18,7 @@ import DailyExpenses from "@/components/daily-expenses";
 import VendorManagement from "@/components/vendor-management";
 import CameraEntryDialog from "@/components/camera-entry-dialog";
 import Communication from "@/components/communication";
+import WelcomeScreen from "@/components/welcome-screen";
 
 
 const initialVendors: Vendor[] = [
@@ -50,8 +51,13 @@ export default function Home() {
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
   const [activePage, setActivePage] = useState("dashboard");
+  const [showWelcome, setShowWelcome] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+
+  if (showWelcome) {
+    return <WelcomeScreen onGetStarted={() => setShowWelcome(false)} />;
+  }
 
   const handleOpenForm = (entry: Entry | null) => {
     setEditingEntry(entry);
