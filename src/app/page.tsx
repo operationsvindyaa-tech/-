@@ -5,7 +5,7 @@ import { useState, useMemo, useRef } from "react";
 import type { Entry, EntryFormValues, Expense, Vendor } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, Landmark, Upload, Download, Wallet, Printer, Users, Camera, MessageSquare } from "lucide-react";
+import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, Landmark, Upload, Download, Wallet, Printer, Users, Camera, MessageSquare, HomeIcon } from "lucide-react";
 import Dashboard from "@/components/dashboard";
 import DataTable from "@/components/data-table";
 import EntryForm from "@/components/entry-form";
@@ -223,6 +223,12 @@ export default function Home() {
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Home" isActive={activePage === 'home'} onClick={() => setShowWelcome(true)}>
+                <HomeIcon />
+                <span>Home</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton tooltip="Dashboard" isActive={activePage === 'dashboard'} onClick={() => setActivePage('dashboard')}>
                 <LayoutDashboard />
