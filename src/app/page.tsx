@@ -211,8 +211,8 @@ export default function Home() {
       <Sidebar className="no-print">
         <SidebarHeader>
           <div className="flex items-center space-x-2 px-2">
-            <Droplets className="h-8 w-8 text-primary" />
-            <h1 className="text-xl font-bold text-foreground">Vindyaa Aqua Services</h1>
+            <Droplets className="h-8 w-8 text-sidebar-primary" />
+            <h1 className="text-xl font-bold text-sidebar-foreground">Vindyaa Aqua Services</h1>
           </div>
         </SidebarHeader>
         <SidebarContent>
@@ -381,3 +381,5 @@ export default function Home() {
     </SidebarProvider>
   );
 }
+
+    
