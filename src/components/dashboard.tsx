@@ -99,7 +99,7 @@ export default function Dashboard({ entries, expenses, setActivePage }: Dashboar
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             <Card className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => setActivePage('accounts')}>
                 <CardHeader>
-                    <CardTitle>Total Revenue</CardTitle>
+                    <CardTitle className="text-primary">Total Revenue</CardTitle>
                     <CardDescription>Total amount received from sales.</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -108,7 +108,7 @@ export default function Dashboard({ entries, expenses, setActivePage }: Dashboar
             </Card>
             <Card className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => setActivePage('daily-log')}>
                 <CardHeader>
-                    <CardTitle>Total Loads Supplied</CardTitle>
+                    <CardTitle className="text-primary">Total Loads Supplied</CardTitle>
                     <CardDescription>Total number of water loads delivered.</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -117,7 +117,7 @@ export default function Dashboard({ entries, expenses, setActivePage }: Dashboar
             </Card>
             <Card className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => setActivePage('daily-expenses')}>
                 <CardHeader>
-                    <CardTitle>Total Expenses</CardTitle>
+                    <CardTitle className="text-primary">Total Expenses</CardTitle>
                     <CardDescription>Total operational business expenses.</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -126,7 +126,7 @@ export default function Dashboard({ entries, expenses, setActivePage }: Dashboar
             </Card>
             <Card className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => setActivePage('accounts')}>
                 <CardHeader>
-                    <CardTitle>Net Profit</CardTitle>
+                    <CardTitle className="text-primary">Net Profit</CardTitle>
                     <CardDescription>Revenue minus costs and expenses.</CardDescription>
                 </CardHeader>
                 <CardContent>
