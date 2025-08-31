@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Droplets, MoveRight, Upload } from 'lucide-react';
 import Image from 'next/image';
@@ -16,10 +16,24 @@ const initialImages = [
   { id: 'img3', src: "https://picsum.photos/seed/water-supply-2/400/400", hint: "water supply" },
 ];
 
+const LOCAL_STORAGE_KEY = 'welcomeScreenImages';
+
 export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
   const [images, setImages] = useState(initialImages);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadTarget, setUploadTarget] = useState<string | null>(null);
+  
+  // Load images from local storage on initial render
+  useEffect(() => {
+    try {
+      const storedImages = window.localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (storedImages) {
+        setImages(JSON.parse(storedImages));
+      }
+    } catch (error) {
+      console.error("Failed to load images from local storage", error);
+    }
+  }, []);
 
   const handleUploadClick = (imageId: string) => {
     setUploadTarget(imageId);
@@ -31,11 +45,19 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
       const file = event.target.files[0];
       const reader = new FileReader();
       reader.onload = (e) => {
-        setImages(currentImages =>
-          currentImages.map(img =>
-            img.id === uploadTarget ? { ...img, src: e.target?.result as string } : img
-          )
-        );
+        const newSrc = e.target?.result as string;
+        setImages(currentImages => {
+          const newImages = currentImages.map(img =>
+            img.id === uploadTarget ? { ...img, src: newSrc } : img
+          );
+          // Save the new state to local storage
+          try {
+            window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(newImages));
+          } catch (error) {
+             console.error("Failed to save images to local storage", error);
+          }
+          return newImages;
+        });
       };
       reader.readAsDataURL(file);
     }
