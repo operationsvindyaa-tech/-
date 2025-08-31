@@ -19,7 +19,7 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
           fill
           style={{ objectFit: 'cover' }}
           className="opacity-20"
-          data-ai-hint="water texture"
+          data-ai-hint="clean water"
           priority
         />
         <div className="absolute inset-0 bg-gradient-to-b from-background/50 to-background"></div>
@@ -46,7 +46,7 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
                     fill
                     style={{ objectFit: 'cover' }}
                     className="transition-transform duration-300 hover:scale-105"
-                    data-ai-hint="water tanker"
+                    data-ai-hint="water truck"
                 />
             </div>
              <div className="relative aspect-square overflow-hidden rounded-lg">
@@ -56,7 +56,7 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
                     fill
                     style={{ objectFit: 'cover' }}
                     className="transition-transform duration-300 hover:scale-105"
-                     data-ai-hint="water splash"
+                     data-ai-hint="water delivery"
                 />
             </div>
              <div className="relative aspect-square overflow-hidden rounded-lg">
@@ -66,7 +66,7 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
                     fill
                     style={{ objectFit: 'cover' }}
                     className="transition-transform duration-300 hover:scale-105"
-                    data-ai-hint="water pipes"
+                    data-ai-hint="purified water"
                 />
             </div>
         </div>
