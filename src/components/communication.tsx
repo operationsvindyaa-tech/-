@@ -353,7 +353,7 @@ export default function Communication({ vendors, entries }: CommunicationProps) 
                     onChange={(e) => setMessage(e.target.value)}
                     rows={8}
                 />
-                <p className="text-xs text-muted-foreground">Placeholders like `{{contactPerson}}`, `{{balance}}`, `{{todayDate}}` will be auto-filled.</p>
+                <p className="text-xs text-muted-foreground">Placeholders like {'{{contactPerson}}'}, {'{{balance}}'}, {'{{todayDate}}'} will be auto-filled.</p>
             </div>
           </div>
           <DialogFooter>
