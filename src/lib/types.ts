@@ -49,3 +49,11 @@ export interface Vendor {
   contactPerson: string;
   vehicleNumbers: string[];
 }
+
+export interface Template {
+  id: string;
+  name: string;
+  content: string;
+}
+
+    
