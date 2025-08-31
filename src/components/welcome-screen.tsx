@@ -41,40 +41,46 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
         <div className="mt-10 grid w-full max-w-md grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="relative aspect-square overflow-hidden rounded-lg">
                  <Image
-                    src="https://picsum.photos/seed/water-tanker/400/400"
-                    alt="Water tanker truck"
-                    fill
-                    style={{ objectFit: 'cover' }}
-                    className="transition-transform duration-300 hover:scale-105"
-                    data-ai-hint="water tanker"
-                />
-            </div>
-             <div className="relative aspect-square overflow-hidden rounded-lg">
-                <Image
-                    src="https://picsum.photos/seed/borewell/400/400"
-                    alt="Water borewell"
-                    fill
-                    style={{ objectFit: 'cover' }}
-                    className="transition-transform duration-300 hover:scale-105"
-                     data-ai-hint="water borewell"
-                />
-            </div>
-             <div className="relative aspect-square overflow-hidden rounded-lg">
-                <Image
-                    src="https://picsum.photos/seed/water-splash/400/400"
-                    alt="Clean water splashing"
+                    src="https://picsum.photos/seed/clean-water/400/400"
+                    alt="Clean water"
                     fill
                     style={{ objectFit: 'cover' }}
                     className="transition-transform duration-300 hover:scale-105"
                     data-ai-hint="clean water"
                 />
             </div>
+             <div className="relative aspect-square overflow-hidden rounded-lg">
+                <Image
+                    src="https://picsum.photos/seed/water-tanker-truck/400/400"
+                    alt="Water tanker truck"
+                    fill
+                    style={{ objectFit: 'cover' }}
+                    className="transition-transform duration-300 hover:scale-105"
+                     data-ai-hint="water tanker"
+                />
+            </div>
+             <div className="relative aspect-square overflow-hidden rounded-lg">
+                <Image
+                    src="https://picsum.photos/seed/water-borewell-machine/400/400"
+                    alt="Water borewell machine"
+                    fill
+                    style={{ objectFit: 'cover' }}
+                    className="transition-transform duration-300 hover:scale-105"
+                    data-ai-hint="water borewell"
+                />
+            </div>
         </div>
         
-        <Button size="lg" className="mt-12" onClick={onGetStarted}>
-          <span>Enter Dashboard</span>
-          <MoveRight className="ml-2 h-5 w-5" />
-        </Button>
+        <div className="mt-12 flex flex-col sm:flex-row gap-4">
+            <Button size="lg" onClick={onGetStarted}>
+              <span>Enter Dashboard</span>
+              <MoveRight className="ml-2 h-5 w-5" />
+            </Button>
+            <Button size="lg" variant="outline" onClick={onGetStarted}>
+              <span>Go to Main Screen</span>
+              <MoveRight className="ml-2 h-5 w-5" />
+            </Button>
+        </div>
       </main>
     </div>
   );
