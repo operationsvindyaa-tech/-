@@ -262,7 +262,7 @@ export default function Home() {
             <div className="flex items-center justify-between h-16">
               <div className="flex items-center space-x-2">
                 <SidebarTrigger className="md:hidden" />
-                <h1 className="text-2xl font-bold text-foreground">
+                <h1 className="text-2xl font-bold text-sidebar-primary">
                   {activePage === 'dashboard' && 'Dashboard'}
                   {activePage === 'daily-log' && 'Daily Log'}
                   {activePage === 'vendors' && 'Vendor Management'}
