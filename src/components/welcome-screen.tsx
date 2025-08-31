@@ -2,25 +2,56 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { Droplets, MoveRight } from 'lucide-react';
+import { Droplets, MoveRight, Upload } from 'lucide-react';
 import Image from 'next/image';
+import { useState, useRef, type ChangeEvent } from 'react';
 
 interface WelcomeScreenProps {
   onGetStarted: () => void;
 }
 
+const initialImages = [
+  "https://picsum.photos/seed/clean-water/400/400",
+  "https://picsum.photos/seed/water-tanker/400/400",
+  "https://picsum.photos/seed/borewell-drilling/400/400",
+];
+
 export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
+  const [images, setImages] = useState<string[]>(initialImages);
+  const fileInputRefs = [
+    useRef<HTMLInputElement>(null),
+    useRef<HTMLInputElement>(null),
+    useRef<HTMLInputElement>(null),
+  ];
+
+  const handleImageUpload = (e: ChangeEvent<HTMLInputElement>, index: number) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const newImages = [...images];
+        newImages[index] = reader.result as string;
+        setImages(newImages);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const triggerFileUpload = (index: number) => {
+    fileInputRefs[index].current?.click();
+  };
+
 
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background p-4 text-center">
       <div className="absolute inset-0 z-0">
         <Image
-          src="https://picsum.photos/seed/abstract-water/1920/1080"
-          alt="Water ripples background"
+          src="https://picsum.photos/seed/flowing-water/1920/1080"
+          alt="Flowing water background"
           fill
           style={{ objectFit: 'cover' }}
           className="opacity-20"
-          data-ai-hint="abstract water"
+          data-ai-hint="flowing water"
           priority
         />
         <div className="absolute inset-0 bg-gradient-to-b from-background/50 to-background"></div>
@@ -40,42 +71,35 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
         </p>
 
         <div className="mt-10 grid w-full max-w-2xl grid-cols-1 gap-6 sm:grid-cols-3">
-            <div className="flex flex-col items-center gap-2">
+            {[0, 1, 2].map((index) => (
+              <div key={index} className="flex flex-col items-center gap-2">
                 <div className="group relative aspect-square w-full overflow-hidden rounded-lg">
                     <Image
-                        src="https://picsum.photos/seed/clear-water/400/400"
-                        alt="Clear, clean water"
+                        src={images[index]}
+                        alt={`Feature image ${index + 1}`}
                         fill
                         style={{ objectFit: 'cover' }}
                         className="transition-transform duration-300 group-hover:scale-105"
-                        data-ai-hint="clear water"
+                        data-ai-hint={
+                            index === 0 ? "clean water" :
+                            index === 1 ? "water tanker" :
+                            "water supply"
+                        }
                     />
                 </div>
-            </div>
-            <div className="flex flex-col items-center gap-2">
-                <div className="group relative aspect-square w-full overflow-hidden rounded-lg">
-                    <Image
-                        src="https://picsum.photos/seed/delivery-truck/400/400"
-                        alt="Modern water tanker truck"
-                        fill
-                        style={{ objectFit: 'cover' }}
-                        className="transition-transform duration-300 group-hover:scale-105"
-                        data-ai-hint="water tanker"
-                    />
-                </div>
-            </div>
-            <div className="flex flex-col items-center gap-2">
-                <div className="group relative aspect-square w-full overflow-hidden rounded-lg">
-                    <Image
-                        src="https://picsum.photos/seed/water-source/400/400"
-                        alt="Water well or borewell"
-                        fill
-                        style={{ objectFit: 'cover' }}
-                        className="transition-transform duration-300 group-hover:scale-105"
-                        data-ai-hint="water well"
-                    />
-                </div>
-            </div>
+                <input
+                    type="file"
+                    ref={fileInputRefs[index]}
+                    className="hidden"
+                    accept="image/*"
+                    onChange={(e) => handleImageUpload(e, index)}
+                />
+                <Button variant="outline" size="sm" onClick={() => triggerFileUpload(index)}>
+                    <Upload className="mr-2 h-4 w-4" />
+                    Upload Image
+                </Button>
+              </div>
+            ))}
         </div>
         
         <div className="mt-12 flex flex-col sm:flex-row gap-4">
