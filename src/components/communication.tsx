@@ -12,9 +12,12 @@ import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
 import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
-import { MoreHorizontal, Edit, Trash2, PlusCircle } from 'lucide-react';
+import { MoreHorizontal, Edit, Trash2, PlusCircle, Calendar as CalendarIcon } from 'lucide-react';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Popover, PopoverTrigger, PopoverContent } from './ui/popover';
+import { Calendar } from './ui/calendar';
+import { cn } from '@/lib/utils';
 
 interface CommunicationProps {
   vendors: Vendor[];
@@ -31,7 +34,7 @@ interface VendorWithBalance {
 
 const initialTemplates: Template[] = [
     { id: 'tpl-1', name: 'Initial Payment Reminder', content: 'Dear {{contactPerson}},\n\nThis is a friendly reminder regarding the outstanding payment of {{balance}} for the water supply services.\n\nPlease let us know when we can expect the payment.\n\nThank you,\nVindyaa Aqua Services' },
-    { id: 'tpl-2', name: 'Load Update Request', content: 'Dear {{contactPerson}},\n\nThis is a friendly reminder to please provide the load details for today, {{todayDate}}.\n\nThank you,\nVindyaa Aqua Services' },
+    { id: 'tpl-2', name: 'Load Update Request', content: 'Dear {{contactPerson}},\n\nThis is a friendly reminder to please provide the load details for {{date}}.\n\nThank you,\nVindyaa Aqua Services' },
 ];
 
 
@@ -51,8 +54,9 @@ export default function Communication({ vendors, entries }: CommunicationProps) 
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
   const [templateName, setTemplateName] = useState('');
   const [templateContent, setTemplateContent] = useState('');
+  const [loadReminderDate, setLoadReminderDate] = useState<Date | undefined>(new Date());
 
-  const { vendorsWithBalance, vendorsWithoutTodayEntry } = useMemo(() => {
+  const { vendorsWithBalance, vendorsWithoutEntryForDate } = useMemo(() => {
     // Calculate balances
     const vendorBalances: Record<string, number> = {};
     entries.forEach(entry => {
@@ -73,28 +77,28 @@ export default function Communication({ vendors, entries }: CommunicationProps) 
       .filter(vendor => vendor.balance > 0)
       .sort((a, b) => b.balance - a.balance);
       
-    // Find vendors without today's entry
-    const todayStr = format(new Date(), 'yyyy-MM-dd');
-    const vendorsWithTodayEntry = new Set(
+    // Find vendors without an entry for the selected date
+    const selectedDateStr = loadReminderDate ? format(loadReminderDate, 'yyyy-MM-dd') : '';
+    const vendorsWithEntryOnDate = new Set(
         entries
-            .filter(e => format(e.date, 'yyyy-MM-dd') === todayStr)
+            .filter(e => format(e.date, 'yyyy-MM-dd') === selectedDateStr)
             .map(e => e.vendorName)
     );
-    const vendorsMissingEntry = vendors.filter(v => !vendorsWithTodayEntry.has(v.name));
+    const vendorsMissingEntry = vendors.filter(v => !vendorsWithEntryOnDate.has(v.name));
 
     return { 
         vendorsWithBalance: vendorsWithOutstandingBalance, 
-        vendorsWithoutTodayEntry: vendorsMissingEntry
+        vendorsWithoutEntryForDate: vendorsMissingEntry
     };
-  }, [vendors, entries]);
+  }, [vendors, entries, loadReminderDate]);
 
   const fillTemplate = (templateContent: string, vendor: Vendor | VendorWithBalance, type: 'payment' | 'loadUpdate') => {
       let filledContent = templateContent.replace(/{{contactPerson}}/g, vendor.contactPerson || vendor.name);
       if (type === 'payment' && 'balance' in vendor) {
           filledContent = filledContent.replace(/{{balance}}/g, formatCurrency(vendor.balance));
       }
-      if (type === 'loadUpdate') {
-          filledContent = filledContent.replace(/{{todayDate}}/g, format(new Date(), 'MMMM dd, yyyy'));
+      if (type === 'loadUpdate' && loadReminderDate) {
+          filledContent = filledContent.replace(/{{date}}/g, format(loadReminderDate, 'MMMM dd, yyyy'));
       }
       return filledContent;
   }
@@ -103,12 +107,11 @@ export default function Communication({ vendors, entries }: CommunicationProps) 
     setSelectedVendor(vendor);
     setReminderType(type);
     
-    // Set a default message from the first suitable template
     const defaultTemplate = templates.find(t => type === 'payment' ? t.name.toLowerCase().includes('payment') : t.name.toLowerCase().includes('load'));
     if (defaultTemplate) {
         setMessage(fillTemplate(defaultTemplate.content, vendor, type));
     } else {
-        setMessage(''); // Clear message if no suitable template is found
+        setMessage('');
     }
     
     setIsReminderOpen(true);
@@ -125,7 +128,6 @@ export default function Communication({ vendors, entries }: CommunicationProps) 
     }
 
     const encodedMessage = encodeURIComponent(message);
-    // Remove non-digit characters from phone number
     const phoneNumber = selectedVendor.phoneNumber.replace(/\D/g, '');
     const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
     
@@ -139,7 +141,6 @@ export default function Communication({ vendors, entries }: CommunicationProps) 
       return 'Send Reminder';
   }
 
-  // Template management logic
   useEffect(() => {
     if (editingTemplate) {
         setTemplateName(editingTemplate.name);
@@ -237,9 +238,33 @@ export default function Communication({ vendors, entries }: CommunicationProps) 
       </Card>
       
       <Card>
-        <CardHeader>
-          <CardTitle>Load Update Reminders</CardTitle>
-          <CardDescription>Remind vendors to submit their load details for today.</CardDescription>
+        <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+                <CardTitle>Load Update Reminders</CardTitle>
+                <CardDescription>Remind vendors to submit their load details for a specific date.</CardDescription>
+            </div>
+            <Popover>
+                <PopoverTrigger asChild>
+                    <Button
+                    variant={"outline"}
+                    className={cn(
+                        "w-[240px] justify-start text-left font-normal",
+                        !loadReminderDate && "text-muted-foreground"
+                    )}
+                    >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {loadReminderDate ? format(loadReminderDate, "PPP") : <span>Pick a date</span>}
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="end">
+                    <Calendar
+                    mode="single"
+                    selected={loadReminderDate}
+                    onSelect={setLoadReminderDate}
+                    initialFocus
+                    />
+                </PopoverContent>
+            </Popover>
         </CardHeader>
         <CardContent>
           <Table>
@@ -252,8 +277,8 @@ export default function Communication({ vendors, entries }: CommunicationProps) 
               </TableRow>
             </TableHeader>
             <TableBody>
-              {vendorsWithoutTodayEntry.length > 0 ? (
-                vendorsWithoutTodayEntry.map((vendor) => (
+              {vendorsWithoutEntryForDate.length > 0 ? (
+                vendorsWithoutEntryForDate.map((vendor) => (
                   <TableRow key={vendor.id}>
                     <TableCell className="font-medium">{vendor.name}</TableCell>
                     <TableCell>{vendor.contactPerson || 'N/A'}</TableCell>
@@ -268,7 +293,7 @@ export default function Communication({ vendors, entries }: CommunicationProps) 
               ) : (
                 <TableRow>
                   <TableCell colSpan={4} className="text-center text-muted-foreground">
-                    All vendors have submitted their loads for today.
+                    All vendors have submitted their loads for this date.
                   </TableCell>
                 </TableRow>
               )}
@@ -353,7 +378,7 @@ export default function Communication({ vendors, entries }: CommunicationProps) 
                     onChange={(e) => setMessage(e.target.value)}
                     rows={8}
                 />
-                <p className="text-xs text-muted-foreground">Placeholders like {'{{contactPerson}}'}, {'{{balance}}'}, {'{{todayDate}}'} will be auto-filled.</p>
+                <p className="text-xs text-muted-foreground">Placeholders like {'{{contactPerson}}'}, {'{{balance}}'}, {'{{date}}'} will be auto-filled.</p>
             </div>
           </div>
           <DialogFooter>
@@ -376,7 +401,7 @@ export default function Communication({ vendors, entries }: CommunicationProps) 
                 <div className="space-y-2">
                     <Label htmlFor="template-content">Template Content</Label>
                     <Textarea id="template-content" value={templateContent} onChange={e => setTemplateContent(e.target.value)} rows={8} placeholder="Enter your message template here..." />
-                    <p className="text-xs text-muted-foreground">Use placeholders: {'{{contactPerson}}'}, {'{{balance}}'}, {'{{todayDate}}'}</p>
+                    <p className="text-xs text-muted-foreground">Use placeholders: {'{{contactPerson}}'}, {'{{balance}}'}, {'{{date}}'}</p>
                 </div>
             </div>
             <DialogFooter>
