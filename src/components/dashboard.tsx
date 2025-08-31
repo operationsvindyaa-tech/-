@@ -14,6 +14,7 @@ import { ScrollArea } from "./ui/scroll-area"
 interface DashboardProps {
   entries: Entry[]
   expenses: Expense[]
+  setActivePage: (page: string) => void;
 }
 
 const formatCurrency = (amount: number) => {
@@ -21,7 +22,7 @@ const formatCurrency = (amount: number) => {
 };
 
 
-export default function Dashboard({ entries, expenses }: DashboardProps) {
+export default function Dashboard({ entries, expenses, setActivePage }: DashboardProps) {
   const [selectedVendor, setSelectedVendor] = useState<string>('all');
   const vendorNames = useMemo(() => ['all', ...Array.from(new Set(entries.map(e => e.vendorName)))], [entries]);
 
@@ -96,7 +97,7 @@ export default function Dashboard({ entries, expenses }: DashboardProps) {
             </Select>
         </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-            <Card>
+            <Card className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => setActivePage('accounts')}>
                 <CardHeader>
                     <CardTitle>Total Revenue</CardTitle>
                     <CardDescription>Total amount received from sales.</CardDescription>
@@ -105,7 +106,7 @@ export default function Dashboard({ entries, expenses }: DashboardProps) {
                     <p className="text-3xl font-bold">{formatCurrency(totalRevenue)}</p>
                 </CardContent>
             </Card>
-            <Card>
+            <Card className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => setActivePage('daily-log')}>
                 <CardHeader>
                     <CardTitle>Total Loads Supplied</CardTitle>
                     <CardDescription>Total number of water loads delivered.</CardDescription>
@@ -114,7 +115,7 @@ export default function Dashboard({ entries, expenses }: DashboardProps) {
                     <p className="text-3xl font-bold">{totalLoads.toLocaleString()}</p>
                 </CardContent>
             </Card>
-            <Card>
+            <Card className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => setActivePage('daily-expenses')}>
                 <CardHeader>
                     <CardTitle>Total Expenses</CardTitle>
                     <CardDescription>Total operational business expenses.</CardDescription>
@@ -123,7 +124,7 @@ export default function Dashboard({ entries, expenses }: DashboardProps) {
                     <p className="text-3xl font-bold">{formatCurrency(totalExpenses)}</p>
                 </CardContent>
             </Card>
-            <Card>
+            <Card className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => setActivePage('accounts')}>
                 <CardHeader>
                     <CardTitle>Net Profit</CardTitle>
                     <CardDescription>Revenue minus costs and expenses.</CardDescription>
@@ -191,3 +192,5 @@ export default function Dashboard({ entries, expenses }: DashboardProps) {
     </div>
   )
 }
+
+    
