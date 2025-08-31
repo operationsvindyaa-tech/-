@@ -11,9 +11,9 @@ interface WelcomeScreenProps {
 }
 
 const initialImages = [
-  { id: 'img1', src: "https://picsum.photos/seed/aqua-one/400/400", hint: "clean water" },
-  { id: 'img2', src: "https://picsum.photos/seed/aqua-two/400/400", hint: "water tanker" },
-  { id: 'img3', src: "https://picsum.photos/seed/aqua-three/400/400", hint: "water supply" },
+  { id: 'img1', src: "https://picsum.photos/seed/water-clean/400/400", hint: "clean water" },
+  { id: 'img2', src: "https://picsum.photos/seed/water-tanker/400/400", hint: "water tanker" },
+  { id: 'img3', src: "https://picsum.photos/seed/water-supply-2/400/400", hint: "water supply" },
 ];
 
 export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
@@ -45,12 +45,12 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background p-4 text-center">
       <div className="absolute inset-0 z-0">
         <Image
-          src="https://picsum.photos/seed/water-droplets/1920/1080"
+          src="https://picsum.photos/seed/aqua-bg/1920/1080"
           alt="Water droplets background"
           fill
           style={{ objectFit: 'cover' }}
           className="opacity-20"
-          data-ai-hint="water droplets"
+          data-ai-hint="water abstract"
           priority
         />
         <div className="absolute inset-0 bg-gradient-to-b from-background/50 to-background"></div>
@@ -71,21 +71,21 @@ export default function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
 
         <div className="mt-10 grid w-full max-w-2xl grid-cols-1 gap-6 sm:grid-cols-3">
             {images.map((image) => (
-              <div key={image.id} className="flex flex-col items-center gap-2">
-                <div className="group relative aspect-square w-full overflow-hidden rounded-lg">
-                    <Image
-                        src={image.src}
-                        alt={`Feature image for ${image.hint}`}
-                        fill
-                        style={{ objectFit: 'cover' }}
-                        className="transition-transform duration-300 group-hover:scale-105"
-                        data-ai-hint={image.hint}
-                    />
+              <div key={image.id} className="group relative aspect-square w-full overflow-hidden rounded-lg">
+                <Image
+                    src={image.src}
+                    alt={`Feature image for ${image.hint}`}
+                    fill
+                    style={{ objectFit: 'cover' }}
+                    className="transition-transform duration-300 group-hover:scale-105"
+                    data-ai-hint={image.hint}
+                />
+                <div className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 transition-opacity group-hover:opacity-100">
+                    <Button variant="secondary" size="sm" onClick={() => handleUploadClick(image.id)}>
+                        <Upload className="mr-2 h-4 w-4" />
+                        Upload Image
+                    </Button>
                 </div>
-                <Button variant="outline" size="sm" onClick={() => handleUploadClick(image.id)}>
-                    <Upload className="mr-2 h-4 w-4" />
-                    Upload Image
-                </Button>
               </div>
             ))}
         </div>
