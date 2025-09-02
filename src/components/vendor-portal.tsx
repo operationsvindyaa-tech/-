@@ -10,15 +10,19 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, Trash2, LogOut, Camera } from 'lucide-react';
+import { PlusCircle, Trash2, LogOut, Camera, Calendar as CalendarIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { format } from 'date-fns';
+import { format, startOfMonth, subMonths, startOfDay } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Alert, AlertTitle, AlertDescription } from './ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
 import CameraEntryDialog from './camera-entry-dialog';
+import { DateRange } from 'react-day-picker';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { Calendar } from './ui/calendar';
+import { cn } from '@/lib/utils';
 
 
 interface VendorPortalProps {
@@ -232,17 +236,32 @@ function EntryForm({ vendor, setEntries }: { vendor: Vendor, setEntries: VendorP
 
 function AccountSummary({ vendor, entries }: { vendor: Vendor, entries: Entry[] }) {
     const { toast } = useToast();
+    const [date, setDate] = useState<DateRange | undefined>({
+        from: startOfMonth(subMonths(new Date(), 2)),
+        to: new Date(),
+    });
+
     const { vendorEntries, totalCost, totalPaid, balance } = useMemo(() => {
-        const filtered = entries.filter(e => e.vendorName === vendor.name).sort((a, b) => b.date.getTime() - a.date.getTime());
-        const cost = filtered.reduce((sum, e) => sum + (e.loadNumbers * e.costPerLoad), 0);
-        const paid = filtered.reduce((sum, e) => sum + (e.amountReceived || 0), 0);
+        const allVendorEntries = entries.filter(e => e.vendorName === vendor.name);
+
+        const filteredByDate = allVendorEntries.filter(entry => {
+            if (!date?.from) return true;
+            const entryDate = startOfDay(entry.date);
+            const fromDate = startOfDay(date.from);
+            const toDate = date.to ? startOfDay(date.to) : new Date();
+            return entryDate >= fromDate && entryDate <= toDate;
+        }).sort((a, b) => b.date.getTime() - a.date.getTime());
+        
+        const cost = filteredByDate.reduce((sum, e) => sum + (e.loadNumbers * e.costPerLoad), 0);
+        const paid = filteredByDate.reduce((sum, e) => sum + (e.amountReceived || 0), 0);
+
         return {
-            vendorEntries: filtered,
+            vendorEntries: filteredByDate,
             totalCost: cost,
             totalPaid: paid,
             balance: cost - paid,
         };
-    }, [vendor, entries]);
+    }, [vendor, entries, date]);
 
     const handlePayment = () => {
         // In a real app, this would integrate with a payment gateway.
@@ -254,17 +273,55 @@ function AccountSummary({ vendor, entries }: { vendor: Vendor, entries: Entry[] 
 
     return (
         <div className="space-y-6">
+            <div className="flex justify-end">
+                <Popover>
+                    <PopoverTrigger asChild>
+                    <Button
+                        id="date"
+                        variant={"outline"}
+                        className={cn(
+                        "w-[260px] justify-start text-left font-normal",
+                        !date && "text-muted-foreground"
+                        )}
+                    >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {date?.from ? (
+                        date.to ? (
+                            <>
+                            {format(date.from, "LLL dd, y")} -{" "}
+                            {format(date.to, "LLL dd, y")}
+                            </>
+                        ) : (
+                            format(date.from, "LLL dd, y")
+                        )
+                        ) : (
+                        <span>Pick a date range</span>
+                        )}
+                    </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="end">
+                    <Calendar
+                        initialFocus
+                        mode="range"
+                        defaultMonth={date?.from}
+                        selected={date}
+                        onSelect={setDate}
+                        numberOfMonths={2}
+                    />
+                    </PopoverContent>
+                </Popover>
+            </div>
             <div className="grid gap-4 md:grid-cols-3">
                 <Card>
-                    <CardHeader><CardTitle>Total Cost</CardTitle></CardHeader>
+                    <CardHeader><CardTitle>Total Cost</CardTitle><CardDescription>(for selected period)</CardDescription></CardHeader>
                     <CardContent><p className="text-2xl font-bold">{formatCurrency(totalCost)}</p></CardContent>
                 </Card>
                 <Card>
-                    <CardHeader><CardTitle>Total Amount Paid</CardTitle></CardHeader>
+                    <CardHeader><CardTitle>Amount Paid</CardTitle><CardDescription>(for selected period)</CardDescription></CardHeader>
                     <CardContent><p className="text-2xl font-bold text-green-600">{formatCurrency(totalPaid)}</p></CardContent>
                 </Card>
                  <Card>
-                    <CardHeader><CardTitle>Pending Balance</CardTitle></CardHeader>
+                    <CardHeader><CardTitle>Pending Balance</CardTitle><CardDescription>(for selected period)</CardDescription></CardHeader>
                     <CardContent>
                         <p className="text-2xl font-bold text-destructive">{formatCurrency(balance)}</p>
                         {balance > 0 && (
@@ -292,7 +349,7 @@ function AccountSummary({ vendor, entries }: { vendor: Vendor, entries: Entry[] 
             <Card>
                 <CardHeader>
                     <CardTitle>Load History</CardTitle>
-                    <CardDescription>A complete record of all loads submitted.</CardDescription>
+                    <CardDescription>A complete record of all loads submitted in the selected period.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Table>
