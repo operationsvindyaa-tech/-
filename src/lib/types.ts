@@ -51,7 +51,8 @@ export interface Vendor {
   contactPerson: string;
   vehicleNumbers: string[];
   username: string;
-  password?: string; // Made optional for existing data, but required for new vendors
+  password?: string;
+  costPerLoad: number;
 }
 
 export interface Template {
@@ -59,4 +60,3 @@ export interface Template {
   name: string;
   content: string;
 }
-    

@@ -24,6 +24,10 @@ interface VendorManagementProps {
   setVendors: React.Dispatch<React.SetStateAction<Vendor[]>>;
 }
 
+const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 }).format(amount);
+};
+
 export default function VendorManagement({ vendors, setVendors }: VendorManagementProps) {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
@@ -36,6 +40,7 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
   const [vehicleNumbers, setVehicleNumbers] = useState<string[]>(['']);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [costPerLoad, setCostPerLoad] = useState<number>(0);
   
   const { toast } = useToast();
 
@@ -48,6 +53,7 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
       setVehicleNumbers(editingVendor.vehicleNumbers.length > 0 ? editingVendor.vehicleNumbers : ['']);
       setUsername(editingVendor.username);
       setPassword(editingVendor.password || '');
+      setCostPerLoad(editingVendor.costPerLoad);
     } else {
       setVendorName('');
       setDateOfJoining(new Date());
@@ -56,6 +62,7 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
       setVehicleNumbers(['']);
       setUsername('');
       setPassword('');
+      setCostPerLoad(0);
     }
   }, [editingVendor, isFormOpen]);
   
@@ -77,6 +84,11 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
       toast({ variant: "destructive", title: "Error", description: "Date of joining is required." });
       return;
     }
+     if (costPerLoad <= 0) {
+      toast({ variant: "destructive", title: "Error", description: "Cost per load must be a positive number." });
+      return;
+    }
+
 
     const finalVehicleNumbers = vehicleNumbers.map(v => v.trim()).filter(v => v);
     
@@ -90,6 +102,7 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
            vehicleNumbers: finalVehicleNumbers,
            username: username.trim(),
            password: password.trim() || undefined,
+           costPerLoad
         } : v));
        toast({ title: "Success", description: "Vendor details updated." });
     } else {
@@ -102,6 +115,7 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
           vehicleNumbers: finalVehicleNumbers,
           username: username.trim(),
           password: password.trim() || 'password123',
+          costPerLoad,
         };
         setVendors(prev => [...prev, newVendor]);
         toast({ title: "Success", description: "New vendor added." });
@@ -163,7 +177,7 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
             <TableHeader>
               <TableRow>
                 <TableHead>Vendor Name</TableHead>
-                <TableHead>Username</TableHead>
+                <TableHead>Cost Per Load</TableHead>
                 <TableHead>Vehicle Numbers</TableHead>
                 <TableHead>Date of Joining</TableHead>
                 <TableHead>Phone Number</TableHead>
@@ -175,7 +189,7 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
               {sortedVendors.map((vendor) => (
                 <TableRow key={vendor.id}>
                   <TableCell className="font-medium">{vendor.name}</TableCell>
-                  <TableCell>{vendor.username}</TableCell>
+                  <TableCell className="font-semibold">{formatCurrency(vendor.costPerLoad)}</TableCell>
                   <TableCell>{vendor.vehicleNumbers.join(', ')}</TableCell>
                   <TableCell>{vendor.dateOfJoining.toLocaleDateString()}</TableCell>
                   <TableCell>{vendor.phoneNumber}</TableCell>
@@ -210,20 +224,27 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
           </DialogHeader>
           <ScrollArea className="max-h-[70vh] pr-6">
             <div className="space-y-4 py-2">
-              <div className="space-y-2">
-                <Label htmlFor="vendor-name">Vendor Name</Label>
-                <Input
-                  id="vendor-name"
-                  value={vendorName}
-                  onChange={(e) => handleNameChange(e.target.value)}
-                  placeholder="e.g., Reliable Water Suppliers"
-                />
+              <div className="grid grid-cols-2 gap-4">
+                 <div className="space-y-2">
+                    <Label htmlFor="vendor-name">Vendor Name</Label>
+                    <Input
+                      id="vendor-name"
+                      value={vendorName}
+                      onChange={(e) => handleNameChange(e.target.value)}
+                      placeholder="e.g., Reliable Water Suppliers"
+                    />
+                  </div>
+                   <div className="space-y-2">
+                      <Label htmlFor="cost-per-load">Cost Per Load</Label>
+                      <Input id="cost-per-load" type="number" value={costPerLoad} onChange={(e) => setCostPerLoad(Number(e.target.value))} />
+                  </div>
               </div>
+
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                     <Label htmlFor="username">Username</Label>
-                    <Input id="username" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="e.g., reliablewater"/>
+                    <Input id="username" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="e.g., reliablewater" disabled/>
                 </div>
                  <div className="space-y-2">
                     <Label htmlFor="password">Password</Label>

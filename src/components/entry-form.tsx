@@ -5,7 +5,7 @@ import { useEffect, useMemo } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import type { Entry, EntryFormValues, PaymentStatus } from '@/lib/types';
+import type { Entry, EntryFormValues, PaymentStatus, Vendor } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -24,7 +24,7 @@ interface EntryFormProps {
   setIsOpen: (open: boolean) => void;
   entry: Entry | null;
   onSubmit: (data: EntryFormValues) => void;
-  vendorNames: string[];
+  vendors: Vendor[];
 }
 
 const timeEntrySchema = z.object({
@@ -64,7 +64,7 @@ const formatAMPMToTimeParts = (ampmTime: string): { hour: string; minute: string
 const hoursOptions = Array.from({ length: 12 }, (_, i) => (i + 1).toString().padStart(2, '0'));
 const minutesOptions = Array.from({ length: 60 }, (_, i) => i.toString().padStart(2, '0'));
 
-export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit, vendorNames }: EntryFormProps) {
+export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit, vendors }: EntryFormProps) {
   const form = useForm<FormSchemaType>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -81,6 +81,18 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit, vendorNa
     control: form.control,
     name: "timings",
   });
+
+  const vendorNames = useMemo(() => vendors.map(v => v.name), [vendors]);
+  const watchVendorName = form.watch("vendorName");
+
+  useEffect(() => {
+    if (watchVendorName) {
+      const selectedVendor = vendors.find(v => v.name === watchVendorName);
+      if (selectedVendor && selectedVendor.costPerLoad > 0) {
+        form.setValue('costPerLoad', selectedVendor.costPerLoad, { shouldValidate: true });
+      }
+    }
+  }, [watchVendorName, vendors, form]);
 
   useEffect(() => {
     if (entry) {

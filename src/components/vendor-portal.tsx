@@ -75,7 +75,7 @@ function EntryForm({ vendor, setEntries }: { vendor: Vendor, setEntries: VendorP
       date: new Date(),
       vehicleNumber: data.vehicleNumber,
       loadNumbers: data.loadNumbers,
-      costPerLoad: 350, // Default value, admin can change later
+      costPerLoad: vendor.costPerLoad, // Use vendor-specific cost
       paymentStatus: 'Unpaid',
       timings: timingsString,
     };
@@ -382,5 +382,3 @@ export default function VendorPortal({ vendors, entries, setEntries }: VendorPor
     </div>
   );
 }
-
-    
