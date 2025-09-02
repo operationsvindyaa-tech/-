@@ -11,6 +11,7 @@ export interface Entry {
   paymentReceivedDate?: Date;
   amountReceived?: number;
   timings: string;
+  vehicleNumber?: string;
 }
 
 export interface EntryFormValues {
@@ -22,6 +23,7 @@ export interface EntryFormValues {
   paymentReceivedDate?: Date;
   amountReceived?: number;
   timings: string;
+  vehicleNumber?: string;
 }
 
 export type ExpenseCategory = "Rent" | "Electricity" | "Salaries" | "Maintenance" | "Office Supplies" | "Other";

@@ -29,11 +29,11 @@ const initialVendors: Vendor[] = [
 ];
 
 const initialEntries: Entry[] = [
-  { id: 'entry-1', vendorName: 'Anand Water Supply', date: new Date('2025-03-05'), loadNumbers: 5, costPerLoad: 350, paymentStatus: 'Paid', amountReceived: 1750, paymentReceivedDate: new Date('2025-03-06'), timings: '08:00 AM, 11:30 AM, 02:00 PM, 04:00 PM, 06:00 PM' },
-  { id: 'entry-2', vendorName: 'Krishna Water Tankers', date: new Date('2025-03-05'), loadNumbers: 3, costPerLoad: 380, paymentStatus: 'Partially Paid', amountReceived: 500, paymentReceivedDate: new Date('2025-03-07'), timings: '09:00 AM, 01:00 PM, 05:00 PM' },
-  { id: 'entry-3', vendorName: 'Shiva Water Services', date: new Date('2025-03-06'), loadNumbers: 4, costPerLoad: 360, paymentStatus: 'Unpaid', timings: '10:00 AM, 12:00 PM, 03:00 PM, 07:00 PM' },
-  { id: 'entry-4', vendorName: 'Anand Water Supply', date: new Date('2025-03-07'), loadNumbers: 6, costPerLoad: 350, paymentStatus: 'Paid', amountReceived: 2100, paymentReceivedDate: new Date('2025-03-08'), timings: '08:30 AM, 10:30 AM, 12:30 PM, 02:30 PM, 04:30 PM, 06:30 PM' },
-  { id: 'entry-5', vendorName: 'Krishna Water Tankers', date: new Date('2025-03-08'), loadNumbers: 2.5, costPerLoad: 380, paymentStatus: 'Unpaid', timings: '09:30 AM, 01:30 PM, 04:00 PM' },
+  { id: 'entry-1', vendorName: 'Anand Water Supply', date: new Date('2025-03-05'), loadNumbers: 5, costPerLoad: 350, paymentStatus: 'Paid', amountReceived: 1750, paymentReceivedDate: new Date('2025-03-06'), timings: '08:00 AM, 11:30 AM, 02:00 PM, 04:00 PM, 06:00 PM', vehicleNumber: 'KA-01-AB-1234' },
+  { id: 'entry-2', vendorName: 'Krishna Water Tankers', date: new Date('2025-03-05'), loadNumbers: 3, costPerLoad: 380, paymentStatus: 'Partially Paid', amountReceived: 500, paymentReceivedDate: new Date('2025-03-07'), timings: '09:00 AM, 01:00 PM, 05:00 PM', vehicleNumber: 'MH-12-CD-5678' },
+  { id: 'entry-3', vendorName: 'Shiva Water Services', date: new Date('2025-03-06'), loadNumbers: 4, costPerLoad: 360, paymentStatus: 'Unpaid', timings: '10:00 AM, 12:00 PM, 03:00 PM, 07:00 PM', vehicleNumber: 'TN-22-EF-9101' },
+  { id: 'entry-4', vendorName: 'Anand Water Supply', date: new Date('2025-03-07'), loadNumbers: 6, costPerLoad: 350, paymentStatus: 'Paid', amountReceived: 2100, paymentReceivedDate: new Date('2025-03-08'), timings: '08:30 AM, 10:30 AM, 12:30 PM, 02:30 PM, 04:30 PM, 06:30 PM', vehicleNumber: 'KA-01-AB-1234' },
+  { id: 'entry-5', vendorName: 'Krishna Water Tankers', date: new Date('2025-03-08'), loadNumbers: 2.5, costPerLoad: 380, paymentStatus: 'Unpaid', timings: '09:30 AM, 01:30 PM, 04:00 PM', vehicleNumber: 'MH-12-CD-5678' },
 ];
 
 const initialExpenses: Expense[] = [
@@ -74,7 +74,8 @@ export default function Home() {
     // We can pre-fill more details later if needed
     // For now, just open the form with the current time
     const newEntryForForm: Partial<Entry> = {
-      timings: capturedAt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
+      timings: capturedAt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }),
+      vehicleNumber: vehicleNumber
     };
     setEditingEntry(newEntryForForm as Entry); // Cast to Entry to fit the form's expectation
     setIsFormOpen(true);
@@ -114,6 +115,7 @@ export default function Home() {
     const dataToExport = entries.map(entry => ({
       'Date': entry.date.toLocaleDateString(),
       'Vendor Name': entry.vendorName,
+      'Vehicle Number': entry.vehicleNumber,
       'Loads': entry.loadNumbers,
       'Cost Per Load': entry.costPerLoad,
       'Total Cost': entry.loadNumbers * entry.costPerLoad,
@@ -182,6 +184,7 @@ export default function Home() {
           return {
             id: `uploaded-${Date.now()}-${index}`,
             vendorName: row['Vendor Name'],
+            vehicleNumber: row['Vehicle Number'] || '',
             date: date,
             loadNumbers: Number(row['Loads']),
             costPerLoad: Number(row['Cost Per Load']),

@@ -42,6 +42,7 @@ const formSchema = z.object({
   paymentReceivedDate: z.date().optional(),
   amountReceived: z.coerce.number().optional(),
   timings: z.array(timeEntrySchema).min(1, { message: "At least one loading time is required." }),
+  vehicleNumber: z.string().optional(),
 });
 
 type FormSchemaType = z.infer<typeof formSchema>;
@@ -99,6 +100,7 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit, vendorNa
         paymentReceivedDate: undefined,
         amountReceived: undefined,
         timings: [{ hour: '08', minute: '00', period: 'AM' }],
+        vehicleNumber: '',
       });
     }
   }, [entry, isOpen, form]);
@@ -182,6 +184,14 @@ export default function EntryForm({ isOpen, setIsOpen, entry, onSubmit, vendorNa
                     </FormItem>
                   )} />
                 </div>
+                
+                <FormField control={form.control} name="vehicleNumber" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Vehicle Number (Optional)</FormLabel>
+                      <FormControl><Input placeholder="e.g., KA-01-AB-1234" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                )} />
 
                 <div>
                     <p className="text-sm font-medium">Total Cost: <span className="text-primary">{new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(totalCost)}</span></p>

@@ -116,6 +116,7 @@ export default function DataTable({ entries, onEdit, onDelete }: DataTableProps)
                     Vendor Name <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
+                <TableHead>Vehicle No.</TableHead>
                 <TableHead className="text-right">Loads</TableHead>
                 <TableHead className="text-right">Cost/Load</TableHead>
                 <TableHead className="text-right">Total Cost</TableHead>
@@ -130,6 +131,7 @@ export default function DataTable({ entries, onEdit, onDelete }: DataTableProps)
                 <TableRow key={entry.id}>
                   <TableCell>{entry.date.toLocaleDateString()}</TableCell>
                   <TableCell className="font-medium">{entry.vendorName}</TableCell>
+                  <TableCell>{entry.vehicleNumber || 'N/A'}</TableCell>
                   <TableCell className="text-right">
                     <Tooltip>
                       <TooltipTrigger asChild>

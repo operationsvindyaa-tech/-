@@ -34,6 +34,7 @@ const timeEntrySchema = z.object({
 });
 
 const entrySchema = z.object({
+  vehicleNumber: z.string().min(1, "Vehicle number is required."),
   loadNumbers: z.coerce.number().min(0.1, { message: "Load number must be positive." }),
   timings: z.array(timeEntrySchema).min(1, { message: "At least one loading time is required." }),
 });
@@ -44,7 +45,7 @@ const hoursOptions = Array.from({ length: 12 }, (_, i) => (i + 1).toString().pad
 const minutesOptions = Array.from({ length: 60 }, (_, i) => i.toString().padStart(2, '0'));
 
 
-function LoginForm({ onLogin }: { onLogin: (vendor: Vendor) => void, vendors: Vendor[] }) {
+function LoginForm({ onLogin, vendors }: { onLogin: (vendor: Vendor) => void, vendors: Vendor[] }) {
     const { toast } = useToast();
     const [isLoading, setIsLoading] = useState(false);
 
@@ -52,12 +53,6 @@ function LoginForm({ onLogin }: { onLogin: (vendor: Vendor) => void, vendors: Ve
         resolver: zodResolver(loginSchema),
         defaultValues: { username: '', password: '' }
     });
-
-    const vendors = (useState<Vendor[]>(() => {
-        const stored = sessionStorage.getItem('vendors');
-        return stored ? JSON.parse(stored) : [];
-    })[0]);
-
 
     const handleLogin = (data: LoginSchemaType) => {
         setIsLoading(true);
@@ -129,6 +124,7 @@ function EntryForm({ vendor, setEntries, onLogout }: { vendor: Vendor, setEntrie
   const form = useForm<EntrySchemaType>({
     resolver: zodResolver(entrySchema),
     defaultValues: {
+      vehicleNumber: vendor.vehicleNumbers[0] || '',
       loadNumbers: 1,
       timings: [{ hour: '08', minute: '00', period: 'AM' }],
     },
@@ -146,6 +142,7 @@ function EntryForm({ vendor, setEntries, onLogout }: { vendor: Vendor, setEntrie
       id: `vendor-entry-${Date.now()}`,
       vendorName: vendor.name,
       date: new Date(),
+      vehicleNumber: data.vehicleNumber,
       loadNumbers: data.loadNumbers,
       costPerLoad: 350, // Default value, admin can change later
       paymentStatus: 'Unpaid',
@@ -158,6 +155,7 @@ function EntryForm({ vendor, setEntries, onLogout }: { vendor: Vendor, setEntrie
       description: `Entry for ${format(new Date(), 'PPP')} submitted successfully.`,
     });
     form.reset({
+      vehicleNumber: vendor.vehicleNumbers[0] || '',
       loadNumbers: 1,
       timings: [{ hour: '08', minute: '00', period: 'AM' }],
     });
@@ -177,6 +175,29 @@ function EntryForm({ vendor, setEntries, onLogout }: { vendor: Vendor, setEntrie
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
+                <FormField
+                    control={form.control}
+                    name="vehicleNumber"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Vehicle Number</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select a vehicle" />
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {vendor.vehicleNumbers.map(v => (
+                                        <SelectItem key={v} value={v}>{v}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                
                 <FormField
                     control={form.control}
                     name="loadNumbers"
@@ -295,7 +316,7 @@ export default function VendorPortal({ vendors, setEntries }: VendorPortalProps)
        <Alert className="max-w-2xl mx-auto mt-8">
         <AlertTitle>For App Owners</AlertTitle>
         <AlertDescription>
-            You can manage vendor login credentials from the "Vendors" tab in the main application. You can add new vendors, update usernames, and reset passwords there.
+            You can manage vendor login credentials and their registered vehicle numbers from the "Vendors" tab in the main application.
         </AlertDescription>
        </Alert>
     </div>
