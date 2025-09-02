@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import type { Entry, Vendor } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -15,9 +15,14 @@ import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Alert, AlertTitle, AlertDescription } from './ui/alert';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
+
 
 interface VendorPortalProps {
   vendors: Vendor[];
+  entries: Entry[];
   setEntries: React.Dispatch<React.SetStateAction<Entry[]>>;
 }
 
@@ -39,8 +44,12 @@ type EntrySchemaType = z.infer<typeof entrySchema>;
 const hoursOptions = Array.from({ length: 12 }, (_, i) => (i + 1).toString().padStart(2, '0'));
 const minutesOptions = Array.from({ length: 60 }, (_, i) => i.toString().padStart(2, '0'));
 
+const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 }).format(amount);
+};
 
-function EntryForm({ vendor, setEntries, onLogout }: { vendor: Vendor, setEntries: VendorPortalProps['setEntries'], onLogout: () => void }) {
+
+function EntryForm({ vendor, setEntries }: { vendor: Vendor, setEntries: VendorPortalProps['setEntries']}) {
   const { toast } = useToast();
 
   const form = useForm<EntrySchemaType>({
@@ -84,118 +93,208 @@ function EntryForm({ vendor, setEntries, onLogout }: { vendor: Vendor, setEntrie
   };
   
   return (
-    <Card className="max-w-2xl mx-auto">
-        <CardHeader>
-          <div className="flex justify-between items-start">
-            <div>
-                <CardTitle>Submit Load Details for {vendor.name}</CardTitle>
-                <CardDescription>Enter the load details for today, {format(new Date(), 'MMMM dd, yyyy')}.</CardDescription>
-            </div>
-            <Button variant="ghost" size="sm" onClick={onLogout}><LogOut className="mr-2 h-4 w-4"/> Change Vendor</Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
-                <FormField
-                    control={form.control}
-                    name="vehicleNumber"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Vehicle Number</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select a vehicle" />
-                                    </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    {vendor.vehicleNumbers.map(v => (
-                                        <SelectItem key={v} value={v}>{v}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
-                
-                <FormField
-                    control={form.control}
-                    name="loadNumbers"
-                    render={({ field }) => (
+    <Form {...form}>
+        <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
+            <FormField
+                control={form.control}
+                name="vehicleNumber"
+                render={({ field }) => (
                     <FormItem>
-                        <FormLabel>Number of Loads</FormLabel>
-                        <FormControl>
-                        <Input type="number" step="0.1" {...field} />
-                        </FormControl>
+                        <FormLabel>Vehicle Number</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select a vehicle" />
+                                </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                {vendor.vehicleNumbers.length > 0 ? vendor.vehicleNumbers.map(v => (
+                                    <SelectItem key={v} value={v}>{v}</SelectItem>
+                                )) : <SelectItem value="" disabled>No vehicles registered</SelectItem>}
+                            </SelectContent>
+                        </Select>
                         <FormMessage />
                     </FormItem>
-                    )}
-                />
-
+                )}
+            />
+            
+            <FormField
+                control={form.control}
+                name="loadNumbers"
+                render={({ field }) => (
                 <FormItem>
-                    <FormLabel>Loading Times</FormLabel>
-                    <div className="space-y-2">
-                    {fields.map((field, index) => (
-                        <div key={field.id} className="flex items-center space-x-2">
-                        <FormField
-                            control={form.control}
-                            name={`timings.${index}.hour`}
-                            render={({ field }) => (
-                            <FormItem>
-                                <Select onValueChange={field.onChange} value={field.value}>
-                                <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
-                                <SelectContent>{hoursOptions.map(h => <SelectItem key={h} value={h}>{h}</SelectItem>)}</SelectContent>
-                                </Select>
-                            </FormItem>
-                            )}
-                        />
-                        <FormField
-                            control={form.control}
-                            name={`timings.${index}.minute`}
-                            render={({ field }) => (
-                            <FormItem>
-                                <Select onValueChange={field.onChange} value={field.value}>
-                                <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
-                                <SelectContent>{minutesOptions.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
-                                </Select>
-                            </FormItem>
-                            )}
-                        />
-                        <FormField
-                            control={form.control}
-                            name={`timings.${index}.period`}
-                            render={({ field }) => (
-                            <FormItem>
-                                <Select onValueChange={field.onChange} value={field.value}>
-                                <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
-                                <SelectContent>
-                                    <SelectItem value="AM">AM</SelectItem>
-                                    <SelectItem value="PM">PM</SelectItem>
-                                </SelectContent>
-                                </Select>
-                            </FormItem>
-                            )}
-                        />
-                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={fields.length <= 1}>
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                        </div>
-                    ))}
-                    </div>
-                    <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => append({ hour: '08', minute: '00', period: 'AM' })}>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Add Time
-                    </Button>
-                    <FormMessage>{form.formState.errors.timings?.message || form.formState.errors.timings?.root?.message}</FormMessage>
+                    <FormLabel>Number of Loads</FormLabel>
+                    <FormControl>
+                    <Input type="number" step="0.1" {...field} />
+                    </FormControl>
+                    <FormMessage />
                 </FormItem>
-                <Button type="submit" className="w-full">Submit Today's Entry</Button>
-            </form>
-          </Form>
-        </CardContent>
-    </Card>
+                )}
+            />
+
+            <FormItem>
+                <FormLabel>Loading Times</FormLabel>
+                <div className="space-y-2">
+                {fields.map((field, index) => (
+                    <div key={field.id} className="flex items-center space-x-2">
+                    <FormField
+                        control={form.control}
+                        name={`timings.${index}.hour`}
+                        render={({ field }) => (
+                        <FormItem>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
+                            <SelectContent>{hoursOptions.map(h => <SelectItem key={h} value={h}>{h}</SelectItem>)}</SelectContent>
+                            </Select>
+                        </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name={`timings.${index}.minute`}
+                        render={({ field }) => (
+                        <FormItem>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
+                            <SelectContent>{minutesOptions.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+                            </Select>
+                        </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name={`timings.${index}.period`}
+                        render={({ field }) => (
+                        <FormItem>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
+                            <SelectContent>
+                                <SelectItem value="AM">AM</SelectItem>
+                                <SelectItem value="PM">PM</SelectItem>
+                            </SelectContent>
+                            </Select>
+                        </FormItem>
+                        )}
+                    />
+                    <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={fields.length <= 1}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                    </div>
+                ))}
+                </div>
+                <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => append({ hour: '08', minute: '00', period: 'AM' })}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add Time
+                </Button>
+                <FormMessage>{form.formState.errors.timings?.message || form.formState.errors.timings?.root?.message}</FormMessage>
+            </FormItem>
+            <Button type="submit" className="w-full">Submit Today's Entry</Button>
+        </form>
+    </Form>
   )
+}
+
+function AccountSummary({ vendor, entries }: { vendor: Vendor, entries: Entry[] }) {
+    const { toast } = useToast();
+    const { vendorEntries, totalCost, totalPaid, balance } = useMemo(() => {
+        const filtered = entries.filter(e => e.vendorName === vendor.name).sort((a, b) => b.date.getTime() - a.date.getTime());
+        const cost = filtered.reduce((sum, e) => sum + (e.loadNumbers * e.costPerLoad), 0);
+        const paid = filtered.reduce((sum, e) => sum + (e.amountReceived || 0), 0);
+        return {
+            vendorEntries: filtered,
+            totalCost: cost,
+            totalPaid: paid,
+            balance: cost - paid,
+        };
+    }, [vendor, entries]);
+
+    const handlePayment = () => {
+        // In a real app, this would integrate with a payment gateway.
+        toast({
+            title: "Payment Gateway",
+            description: "Payment functionality is a placeholder. No real transaction will be made."
+        });
+    }
+
+    return (
+        <div className="space-y-6">
+            <div className="grid gap-4 md:grid-cols-3">
+                <Card>
+                    <CardHeader><CardTitle>Total Cost</CardTitle></CardHeader>
+                    <CardContent><p className="text-2xl font-bold">{formatCurrency(totalCost)}</p></CardContent>
+                </Card>
+                <Card>
+                    <CardHeader><CardTitle>Total Amount Paid</CardTitle></CardHeader>
+                    <CardContent><p className="text-2xl font-bold text-green-600">{formatCurrency(totalPaid)}</p></CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader><CardTitle>Pending Balance</CardTitle></CardHeader>
+                    <CardContent>
+                        <p className="text-2xl font-bold text-destructive">{formatCurrency(balance)}</p>
+                        {balance > 0 && (
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button className="mt-4 w-full">Pay Now</Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                    <AlertDialogTitle>Confirm Payment</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        You are about to pay the outstanding balance of {formatCurrency(balance)}. This is a simulation and no real money will be charged.
+                                    </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction onClick={handlePayment}>Proceed</AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                        )}
+                    </CardContent>
+                </Card>
+            </div>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Load History</CardTitle>
+                    <CardDescription>A complete record of all loads submitted.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Date</TableHead>
+                                <TableHead>Vehicle No.</TableHead>
+                                <TableHead className="text-right">Loads</TableHead>
+                                <TableHead className="text-right">Total Cost</TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead className="text-right">Amount Paid</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {vendorEntries.map(entry => (
+                                <TableRow key={entry.id}>
+                                    <TableCell>{format(entry.date, 'dd-MM-yyyy')}</TableCell>
+                                    <TableCell>{entry.vehicleNumber}</TableCell>
+                                    <TableCell className="text-right">{entry.loadNumbers}</TableCell>
+                                    <TableCell className="text-right">{formatCurrency(entry.loadNumbers * entry.costPerLoad)}</TableCell>
+                                    <TableCell>{entry.paymentStatus}</TableCell>
+                                    <TableCell className="text-right">{formatCurrency(entry.amountReceived || 0)}</TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                         <TableFooter>
+                            <TableRow>
+                                <TableCell colSpan={3}>Totals</TableCell>
+                                <TableCell className="text-right font-bold">{formatCurrency(totalCost)}</TableCell>
+                                <TableCell></TableCell>
+                                <TableCell className="text-right font-bold">{formatCurrency(totalPaid)}</TableCell>
+                            </TableRow>
+                        </TableFooter>
+                    </Table>
+                </CardContent>
+            </Card>
+        </div>
+    )
 }
 
 function VendorSelection({ vendors, onVendorSelect }: { vendors: Vendor[], onVendorSelect: (vendor: Vendor) => void }) {
@@ -233,7 +332,38 @@ function VendorSelection({ vendors, onVendorSelect }: { vendors: Vendor[], onVen
     );
 }
 
-export default function VendorPortal({ vendors, setEntries }: VendorPortalProps) {
+function VendorDashboard({ vendor, entries, setEntries, onLogout }: { vendor: Vendor; entries: Entry[]; setEntries: VendorPortalProps['setEntries']; onLogout: () => void }) {
+    return (
+        <Card className="max-w-4xl mx-auto">
+            <CardHeader>
+                <div className="flex justify-between items-start">
+                    <div>
+                        <CardTitle>Welcome, {vendor.name}</CardTitle>
+                        <CardDescription>Submit your daily load details or view your account summary.</CardDescription>
+                    </div>
+                    <Button variant="ghost" size="sm" onClick={onLogout}><LogOut className="mr-2 h-4 w-4"/> Change Vendor</Button>
+                </div>
+            </CardHeader>
+            <CardContent>
+                <Tabs defaultValue="submit-load">
+                    <TabsList className="grid w-full grid-cols-2">
+                        <TabsTrigger value="submit-load">Submit Load Details</TabsTrigger>
+                        <TabsTrigger value="account-summary">Account Summary</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="submit-load" className="pt-6">
+                        <EntryForm vendor={vendor} setEntries={setEntries} />
+                    </TabsContent>
+                    <TabsContent value="account-summary" className="pt-6">
+                        <AccountSummary vendor={vendor} entries={entries} />
+                    </TabsContent>
+                </Tabs>
+            </CardContent>
+        </Card>
+    );
+}
+
+
+export default function VendorPortal({ vendors, entries, setEntries }: VendorPortalProps) {
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
 
   return (
@@ -241,9 +371,9 @@ export default function VendorPortal({ vendors, setEntries }: VendorPortalProps)
       {!selectedVendor ? (
         <VendorSelection vendors={vendors} onVendorSelect={setSelectedVendor} />
       ) : (
-        <EntryForm vendor={selectedVendor} setEntries={setEntries} onLogout={() => setSelectedVendor(null)}/>
+        <VendorDashboard vendor={selectedVendor} entries={entries} setEntries={setEntries} onLogout={() => setSelectedVendor(null)}/>
       )}
-       <Alert className="max-w-2xl mx-auto mt-8">
+       <Alert className="max-w-4xl mx-auto mt-8">
         <AlertTitle>For App Owners</AlertTitle>
         <AlertDescription>
             You can manage vendor login credentials and their registered vehicle numbers from the "Vendors" tab in the main application.
@@ -252,3 +382,5 @@ export default function VendorPortal({ vendors, setEntries }: VendorPortalProps)
     </div>
   );
 }
+
+    
