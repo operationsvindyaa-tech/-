@@ -375,7 +375,7 @@ export default function Home() {
 
           {activePage === 'communication' && <Communication vendors={vendors} entries={entries} />}
           
-          {activePage === 'vendor-login' && <VendorPortal vendors={vendors} setEntries={setEntries} />}
+          {activePage === 'vendor-login' && <VendorPortal vendors={vendors} entries={entries} setEntries={setEntries} />}
 
         </main>
 
