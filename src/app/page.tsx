@@ -5,7 +5,7 @@ import { useState, useMemo, useRef } from "react";
 import type { Entry, EntryFormValues, Expense, Vendor } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, Landmark, Upload, Download, Wallet, Printer, Users, Camera, MessageSquare, HomeIcon } from "lucide-react";
+import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, Landmark, Upload, Download, Wallet, Printer, Users, Camera, MessageSquare, HomeIcon, Truck } from "lucide-react";
 import Dashboard from "@/components/dashboard";
 import DataTable from "@/components/data-table";
 import EntryForm from "@/components/entry-form";
@@ -19,6 +19,7 @@ import VendorManagement from "@/components/vendor-management";
 import CameraEntryDialog from "@/components/camera-entry-dialog";
 import Communication from "@/components/communication";
 import WelcomeScreen from "@/components/welcome-screen";
+import VendorPortal from "@/components/vendor-portal";
 
 
 const initialVendors: Vendor[] = [
@@ -265,6 +266,12 @@ export default function Home() {
                 <span>Communication</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Vendor Login" isActive={activePage === 'vendor-login'} onClick={() => setActivePage('vendor-login')}>
+                <Truck />
+                <span>Vendor Login</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>
       </Sidebar>
@@ -281,6 +288,7 @@ export default function Home() {
                   {activePage === 'daily-expenses' && 'Daily Expenses'}
                   {activePage === 'accounts' && 'Accounts'}
                   {activePage === 'communication' && 'Communication'}
+                  {activePage === 'vendor-login' && 'Vendor Portal'}
                 </h1>
               </div>
               <div className="flex items-center space-x-2">
@@ -363,6 +371,8 @@ export default function Home() {
           {activePage === 'accounts' && <Accounting entries={entries} expenses={expenses} />}
 
           {activePage === 'communication' && <Communication vendors={vendors} entries={entries} />}
+          
+          {activePage === 'vendor-login' && <VendorPortal vendors={vendors} setEntries={setEntries} />}
 
         </main>
 
