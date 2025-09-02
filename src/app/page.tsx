@@ -5,11 +5,10 @@ import { useState, useMemo, useRef } from "react";
 import type { Entry, EntryFormValues, Expense, Vendor } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Bot, Droplets, PlusCircle, LayoutDashboard, Book, Landmark, Upload, Download, Wallet, Printer, Users, Camera, MessageSquare, HomeIcon, Truck } from "lucide-react";
+import { Droplets, PlusCircle, LayoutDashboard, Book, Landmark, Upload, Download, Wallet, Printer, Users, Camera, MessageSquare, HomeIcon, Truck } from "lucide-react";
 import Dashboard from "@/components/dashboard";
 import DataTable from "@/components/data-table";
 import EntryForm from "@/components/entry-form";
-import PredictDeliveryDialog from "@/components/predict-delivery-dialog";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import Accounting from "@/components/accounting";
 import * as XLSX from 'xlsx';
@@ -48,7 +47,6 @@ export default function Home() {
   const [expenses, setExpenses] = useState<Expense[]>(initialExpenses);
   const [vendors, setVendors] = useState<Vendor[]>(initialVendors);
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [isPredictionOpen, setIsPredictionOpen] = useState(false);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
   const [activePage, setActivePage] = useState("dashboard");
@@ -299,10 +297,6 @@ export default function Home() {
                   <Printer className="mr-2 h-4 w-4" />
                   Print Page
                 </Button>
-                <Button variant="outline" onClick={() => setIsPredictionOpen(true)}>
-                  <Bot className="mr-2 h-4 w-4" />
-                  Predict Loading
-                </Button>
                 {activePage === 'daily-log' && (
                   <>
                     <Button variant="outline" onClick={() => setIsCameraOpen(true)}>
@@ -387,12 +381,6 @@ export default function Home() {
           vendors={vendors}
         />
         
-        <PredictDeliveryDialog
-          isOpen={isPredictionOpen}
-          setIsOpen={setIsPredictionOpen}
-          entries={entries}
-        />
-
         <CameraEntryDialog
           isOpen={isCameraOpen}
           setIsOpen={setIsCameraOpen}
