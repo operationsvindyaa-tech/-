@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from 'react';
@@ -21,22 +22,38 @@ export default function CameraEntryDialog({ isOpen, setIsOpen, onCapture }: Came
   const [isProcessing, setIsProcessing] = useState(false);
   const { toast } = useToast();
 
+  const cleanupCameraStream = useCallback(() => {
+    if (videoRef.current?.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      stream.getTracks().forEach(track => track.stop());
+      videoRef.current.srcObject = null;
+    }
+  }, []);
+
   useEffect(() => {
     async function getCameraPermission() {
       if (!isOpen) {
-        if (videoRef.current?.srcObject) {
-            const stream = videoRef.current.srcObject as MediaStream;
-            stream.getTracks().forEach(track => track.stop());
-            videoRef.current.srcObject = null;
-        }
+        cleanupCameraStream();
         return;
       }
 
       setHasCameraPermission(null);
+      if (!navigator.mediaDevices?.getUserMedia) {
+        console.error("Camera API not supported in this browser.");
+        setHasCameraPermission(false);
+         toast({
+          variant: "destructive",
+          title: "Unsupported Browser",
+          description: "Your browser does not support camera access. Please use a different browser.",
+        });
+        return;
+      }
+      
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
+          await videoRef.current.play();
         }
         setHasCameraPermission(true);
       } catch (error) {
@@ -53,15 +70,12 @@ export default function CameraEntryDialog({ isOpen, setIsOpen, onCapture }: Came
     getCameraPermission();
 
     return () => {
-        if (videoRef.current?.srcObject) {
-            const stream = videoRef.current.srcObject as MediaStream;
-            stream.getTracks().forEach(track => track.stop());
-        }
+      cleanupCameraStream();
     }
-  }, [isOpen, toast]);
+  }, [isOpen, toast, cleanupCameraStream]);
 
   const handleCapture = useCallback(async () => {
-    if (!videoRef.current || !canvasRef.current) return;
+    if (!videoRef.current || !canvasRef.current || !hasCameraPermission) return;
     setIsProcessing(true);
 
     const video = videoRef.current;
@@ -86,7 +100,7 @@ export default function CameraEntryDialog({ isOpen, setIsOpen, onCapture }: Came
       }
     }
     setIsProcessing(false);
-  }, [onCapture, toast]);
+  }, [onCapture, toast, hasCameraPermission]);
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
