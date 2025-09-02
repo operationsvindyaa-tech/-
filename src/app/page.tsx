@@ -23,9 +23,9 @@ import VendorPortal from "@/components/vendor-portal";
 
 
 const initialVendors: Vendor[] = [
-  { id: 'vendor-1', name: 'Anand Water Supply', dateOfJoining: new Date('2024-01-15'), phoneNumber: '9876543210', contactPerson: 'Mr. Anand', vehicleNumbers: ['KA-01-AB-1234'] },
-  { id: 'vendor-2', name: 'Krishna Water Tankers', dateOfJoining: new Date('2023-11-20'), phoneNumber: '9876543211', contactPerson: 'Mr. Krishna', vehicleNumbers: ['MH-12-CD-5678'] },
-  { id: 'vendor-3', name: 'Shiva Water Services', dateOfJoining: new Date('2024-03-01'), phoneNumber: '9876543212', contactPerson: 'Mr. Shiva', vehicleNumbers: ['TN-22-EF-9101'] },
+  { id: 'vendor-1', name: 'Anand Water Supply', dateOfJoining: new Date('2024-01-15'), phoneNumber: '9876543210', contactPerson: 'Mr. Anand', vehicleNumbers: ['KA-01-AB-1234'], username: 'anandwater', password: 'password123' },
+  { id: 'vendor-2', name: 'Krishna Water Tankers', dateOfJoining: new Date('2023-11-20'), phoneNumber: '9876543211', contactPerson: 'Mr. Krishna', vehicleNumbers: ['MH-12-CD-5678'], username: 'krishnatankers', password: 'password123' },
+  { id: 'vendor-3', name: 'Shiva Water Services', dateOfJoining: new Date('2024-03-01'), phoneNumber: '9876543212', contactPerson: 'Mr. Shiva', vehicleNumbers: ['TN-22-EF-9101'], username: 'shivawater', password: 'password123' },
 ];
 
 const initialEntries: Entry[] = [
@@ -100,7 +100,7 @@ export default function Home() {
     // Auto-add new vendor from entry form
     const vendorExists = vendors.some(v => v.name.toLowerCase() === data.vendorName.toLowerCase());
     if (!vendorExists) {
-        setVendors(prev => [...prev, {id: `vendor-${Date.now()}`, name: data.vendorName, dateOfJoining: new Date(), phoneNumber: '', contactPerson: '', vehicleNumbers: []}]);
+        setVendors(prev => [...prev, {id: `vendor-${Date.now()}`, name: data.vendorName, dateOfJoining: new Date(), phoneNumber: '', contactPerson: '', vehicleNumbers: [], username: data.vendorName.toLowerCase().replace(/\s/g, ''), password: 'password123'}]);
     }
     setIsFormOpen(false);
     setEditingEntry(null);

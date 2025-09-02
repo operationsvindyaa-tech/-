@@ -48,6 +48,8 @@ export interface Vendor {
   phoneNumber: string;
   contactPerson: string;
   vehicleNumbers: string[];
+  username: string;
+  password?: string; // Made optional for existing data, but required for new vendors
 }
 
 export interface Template {

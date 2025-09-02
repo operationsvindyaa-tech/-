@@ -34,6 +34,8 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
   const [phoneNumber, setPhoneNumber] = useState('');
   const [contactPerson, setContactPerson] = useState('');
   const [vehicleNumbers, setVehicleNumbers] = useState<string[]>(['']);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   
   const { toast } = useToast();
 
@@ -44,12 +46,16 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
       setPhoneNumber(editingVendor.phoneNumber);
       setContactPerson(editingVendor.contactPerson);
       setVehicleNumbers(editingVendor.vehicleNumbers.length > 0 ? editingVendor.vehicleNumbers : ['']);
+      setUsername(editingVendor.username);
+      setPassword(editingVendor.password || '');
     } else {
       setVendorName('');
       setDateOfJoining(new Date());
       setPhoneNumber('');
       setContactPerson('');
       setVehicleNumbers(['']);
+      setUsername('');
+      setPassword('');
     }
   }, [editingVendor, isFormOpen]);
   
@@ -61,6 +67,10 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
   const handleFormSubmit = () => {
     if (!vendorName.trim()) {
       toast({ variant: "destructive", title: "Error", description: "Vendor name cannot be empty." });
+      return;
+    }
+     if (!username.trim()) {
+      toast({ variant: "destructive", title: "Error", description: "Username cannot be empty." });
       return;
     }
     if (!dateOfJoining) {
@@ -77,7 +87,9 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
            dateOfJoining, 
            phoneNumber, 
            contactPerson, 
-           vehicleNumbers: finalVehicleNumbers 
+           vehicleNumbers: finalVehicleNumbers,
+           username: username.trim(),
+           password: password.trim() || undefined,
         } : v));
        toast({ title: "Success", description: "Vendor details updated." });
     } else {
@@ -88,6 +100,8 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
           phoneNumber: phoneNumber,
           contactPerson: contactPerson,
           vehicleNumbers: finalVehicleNumbers,
+          username: username.trim(),
+          password: password.trim() || 'password123',
         };
         setVendors(prev => [...prev, newVendor]);
         toast({ title: "Success", description: "New vendor added." });
@@ -118,6 +132,14 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
       setVehicleNumbers(newVehicleNumbers);
     }
   }
+  
+  const handleNameChange = (newName: string) => {
+    setVendorName(newName);
+    if (!editingVendor) { // Only auto-fill for new vendors
+      setUsername(newName.toLowerCase().replace(/\s+/g, ''));
+    }
+  }
+
 
   const sortedVendors = [...vendors].sort((a,b) => a.name.localeCompare(b.name));
 
@@ -128,7 +150,7 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
           <div className="flex justify-between items-center">
             <div>
               <CardTitle>Vendor List</CardTitle>
-              <CardDescription>Manage your list of approved vendors.</CardDescription>
+              <CardDescription>Manage your list of approved vendors and their credentials.</CardDescription>
             </div>
             <Button onClick={() => handleOpenForm(null)}>
               <PlusCircle className="mr-2 h-4 w-4" />
@@ -141,6 +163,7 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
             <TableHeader>
               <TableRow>
                 <TableHead>Vendor Name</TableHead>
+                <TableHead>Username</TableHead>
                 <TableHead>Vehicle Numbers</TableHead>
                 <TableHead>Date of Joining</TableHead>
                 <TableHead>Phone Number</TableHead>
@@ -152,6 +175,7 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
               {sortedVendors.map((vendor) => (
                 <TableRow key={vendor.id}>
                   <TableCell className="font-medium">{vendor.name}</TableCell>
+                  <TableCell>{vendor.username}</TableCell>
                   <TableCell>{vendor.vehicleNumbers.join(', ')}</TableCell>
                   <TableCell>{vendor.dateOfJoining.toLocaleDateString()}</TableCell>
                   <TableCell>{vendor.phoneNumber}</TableCell>
@@ -191,10 +215,22 @@ export default function VendorManagement({ vendors, setVendors }: VendorManageme
                 <Input
                   id="vendor-name"
                   value={vendorName}
-                  onChange={(e) => setVendorName(e.target.value)}
+                  onChange={(e) => handleNameChange(e.target.value)}
                   placeholder="e.g., Reliable Water Suppliers"
                 />
               </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label htmlFor="username">Username</Label>
+                    <Input id="username" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="e.g., reliablewater"/>
+                </div>
+                 <div className="space-y-2">
+                    <Label htmlFor="password">Password</Label>
+                    <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={editingVendor ? "Enter new password" : "Default: password123"}/>
+                </div>
+              </div>
+
 
               <div className="space-y-2">
                 <Label>Vehicle Numbers</Label>
