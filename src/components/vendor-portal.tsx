@@ -10,7 +10,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, Trash2, LogOut, Loader2 } from 'lucide-react';
+import { PlusCircle, Trash2, LogOut } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -21,11 +21,6 @@ interface VendorPortalProps {
   setEntries: React.Dispatch<React.SetStateAction<Entry[]>>;
 }
 
-const loginSchema = z.object({
-  username: z.string().min(1, "Username is required."),
-  password: z.string().min(1, "Password is required."),
-});
-type LoginSchemaType = z.infer<typeof loginSchema>;
 
 const timeEntrySchema = z.object({
   hour: z.string().min(1, { message: "Hour is required." }),
@@ -44,79 +39,6 @@ type EntrySchemaType = z.infer<typeof entrySchema>;
 const hoursOptions = Array.from({ length: 12 }, (_, i) => (i + 1).toString().padStart(2, '0'));
 const minutesOptions = Array.from({ length: 60 }, (_, i) => i.toString().padStart(2, '0'));
 
-
-function LoginForm({ onLogin, vendors }: { onLogin: (vendor: Vendor) => void, vendors: Vendor[] }) {
-    const { toast } = useToast();
-    const [isLoading, setIsLoading] = useState(false);
-
-    const form = useForm<LoginSchemaType>({
-        resolver: zodResolver(loginSchema),
-        defaultValues: { username: '', password: '' }
-    });
-
-    const handleLogin = (data: LoginSchemaType) => {
-        setIsLoading(true);
-        // Simulate network delay
-        setTimeout(() => {
-            const vendor = vendors.find(v => v.username === data.username && v.password === data.password);
-            if (vendor) {
-                onLogin(vendor);
-            } else {
-                toast({
-                    variant: "destructive",
-                    title: "Login Failed",
-                    description: "Invalid username or password. Please try again.",
-                });
-            }
-            setIsLoading(false);
-        }, 500);
-    };
-
-    return (
-        <Card className="max-w-sm mx-auto">
-            <CardHeader>
-                <CardTitle>Vendor Login</CardTitle>
-                <CardDescription>Enter your credentials to access the portal.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <Form {...form}>
-                    <form onSubmit={form.handleSubmit(handleLogin)} className="space-y-4">
-                        <FormField
-                            control={form.control}
-                            name="username"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Username</FormLabel>
-                                    <FormControl>
-                                        <Input placeholder="Your username" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                        <FormField
-                            control={form.control}
-                            name="password"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Password</FormLabel>
-                                    <FormControl>
-                                        <Input type="password" placeholder="Your password" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                        <Button type="submit" className="w-full" disabled={isLoading}>
-                             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                             {isLoading ? 'Verifying...' : 'Login'}
-                        </Button>
-                    </form>
-                </Form>
-            </CardContent>
-        </Card>
-    )
-}
 
 function EntryForm({ vendor, setEntries, onLogout }: { vendor: Vendor, setEntries: VendorPortalProps['setEntries'], onLogout: () => void }) {
   const { toast } = useToast();
@@ -166,10 +88,10 @@ function EntryForm({ vendor, setEntries, onLogout }: { vendor: Vendor, setEntrie
         <CardHeader>
           <div className="flex justify-between items-start">
             <div>
-                <CardTitle>Welcome, {vendor.name}</CardTitle>
+                <CardTitle>Submit Load Details for {vendor.name}</CardTitle>
                 <CardDescription>Enter the load details for today, {format(new Date(), 'MMMM dd, yyyy')}.</CardDescription>
             </div>
-            <Button variant="ghost" size="sm" onClick={onLogout}><LogOut className="mr-2 h-4 w-4"/> Logout</Button>
+            <Button variant="ghost" size="sm" onClick={onLogout}><LogOut className="mr-2 h-4 w-4"/> Change Vendor</Button>
           </div>
         </CardHeader>
         <CardContent>
@@ -276,42 +198,50 @@ function EntryForm({ vendor, setEntries, onLogout }: { vendor: Vendor, setEntrie
   )
 }
 
+function VendorSelection({ vendors, onVendorSelect }: { vendors: Vendor[], onVendorSelect: (vendor: Vendor) => void }) {
+    const [selectedVendorId, setSelectedVendorId] = useState('');
+
+    const handleProceed = () => {
+        const vendor = vendors.find(v => v.id === selectedVendorId);
+        if (vendor) {
+            onVendorSelect(vendor);
+        }
+    }
+
+    return (
+        <Card className="max-w-sm mx-auto">
+            <CardHeader>
+                <CardTitle>Vendor Portal</CardTitle>
+                <CardDescription>Select a vendor to enter their load details for the day.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <Select value={selectedVendorId} onValueChange={setSelectedVendorId}>
+                    <SelectTrigger>
+                        <SelectValue placeholder="Select a vendor..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {vendors.map(vendor => (
+                            <SelectItem key={vendor.id} value={vendor.id}>{vendor.name}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                <Button onClick={handleProceed} disabled={!selectedVendorId} className="w-full">
+                    Proceed
+                </Button>
+            </CardContent>
+        </Card>
+    );
+}
 
 export default function VendorPortal({ vendors, setEntries }: VendorPortalProps) {
-  const [loggedInVendor, setLoggedInVendor] = useState<Vendor | null>(() => {
-    if (typeof window !== 'undefined') {
-        const storedVendor = sessionStorage.getItem('loggedInVendor');
-        return storedVendor ? JSON.parse(storedVendor) : null;
-    }
-    return null;
-  });
-
-  useState(() => {
-    if (typeof window !== 'undefined') {
-        sessionStorage.setItem('vendors', JSON.stringify(vendors));
-    }
-  });
-
-  const handleLogin = (vendor: Vendor) => {
-    setLoggedInVendor(vendor);
-    if (typeof window !== 'undefined') {
-        sessionStorage.setItem('loggedInVendor', JSON.stringify(vendor));
-    }
-  };
-
-  const handleLogout = () => {
-    setLoggedInVendor(null);
-    if (typeof window !== 'undefined') {
-        sessionStorage.removeItem('loggedInVendor');
-    }
-  };
+  const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
 
   return (
     <div className="space-y-6">
-      {!loggedInVendor ? (
-        <LoginForm vendors={vendors} onLogin={handleLogin} />
+      {!selectedVendor ? (
+        <VendorSelection vendors={vendors} onVendorSelect={setSelectedVendor} />
       ) : (
-        <EntryForm vendor={loggedInVendor} setEntries={setEntries} onLogout={handleLogout}/>
+        <EntryForm vendor={selectedVendor} setEntries={setEntries} onLogout={() => setSelectedVendor(null)}/>
       )}
        <Alert className="max-w-2xl mx-auto mt-8">
         <AlertTitle>For App Owners</AlertTitle>
