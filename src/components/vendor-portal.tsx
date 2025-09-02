@@ -10,7 +10,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, Trash2, LogOut } from 'lucide-react';
+import { PlusCircle, Trash2, LogOut, Camera } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -18,6 +18,7 @@ import { Alert, AlertTitle, AlertDescription } from './ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
+import CameraEntryDialog from './camera-entry-dialog';
 
 
 interface VendorPortalProps {
@@ -51,6 +52,7 @@ const formatCurrency = (amount: number) => {
 
 function EntryForm({ vendor, setEntries }: { vendor: Vendor, setEntries: VendorPortalProps['setEntries']}) {
   const { toast } = useToast();
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
 
   const form = useForm<EntrySchemaType>({
     resolver: zodResolver(entrySchema),
@@ -92,105 +94,139 @@ function EntryForm({ vendor, setEntries }: { vendor: Vendor, setEntries: VendorP
     });
   };
   
-  return (
-    <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
-            <FormField
-                control={form.control}
-                name="vehicleNumber"
-                render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Vehicle Number</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select a vehicle" />
-                                </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                                {vendor.vehicleNumbers.length > 0 ? vendor.vehicleNumbers.map(v => (
-                                    <SelectItem key={v} value={v}>{v}</SelectItem>
-                                )) : <SelectItem value="" disabled>No vehicles registered</SelectItem>}
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
-                    </FormItem>
-                )}
-            />
-            
-            <FormField
-                control={form.control}
-                name="loadNumbers"
-                render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Number of Loads</FormLabel>
-                    <FormControl>
-                    <Input type="number" step="0.1" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                </FormItem>
-                )}
-            />
+  const handleCameraCapture = (vehicleNumber: string) => {
+    setIsCameraOpen(false);
+    
+    // Check if the captured vehicle number belongs to the vendor
+    const isVendorVehicle = vendor.vehicleNumbers.some(v => v.toLowerCase().replace(/[^a-z0-9]/g, '') === vehicleNumber.toLowerCase().replace(/[^a-z0-9]/g, ''));
 
-            <FormItem>
-                <FormLabel>Loading Times</FormLabel>
-                <div className="space-y-2">
-                {fields.map((field, index) => (
-                    <div key={field.id} className="flex items-center space-x-2">
-                    <FormField
-                        control={form.control}
-                        name={`timings.${index}.hour`}
-                        render={({ field }) => (
-                        <FormItem>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                            <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
-                            <SelectContent>{hoursOptions.map(h => <SelectItem key={h} value={h}>{h}</SelectItem>)}</SelectContent>
-                            </Select>
-                        </FormItem>
-                        )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name={`timings.${index}.minute`}
-                        render={({ field }) => (
-                        <FormItem>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                            <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
-                            <SelectContent>{minutesOptions.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
-                            </Select>
-                        </FormItem>
-                        )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name={`timings.${index}.period`}
-                        render={({ field }) => (
-                        <FormItem>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                            <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
-                            <SelectContent>
-                                <SelectItem value="AM">AM</SelectItem>
-                                <SelectItem value="PM">PM</SelectItem>
-                            </SelectContent>
-                            </Select>
-                        </FormItem>
-                        )}
-                    />
-                    <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={fields.length <= 1}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                    </div>
-                ))}
-                </div>
-                <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => append({ hour: '08', minute: '00', period: 'AM' })}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Add Time
+    if (isVendorVehicle) {
+        form.setValue('vehicleNumber', vehicleNumber);
+        toast({
+            title: "Vehicle Detected",
+            description: `Vehicle number ${vehicleNumber} recognized. Please complete the entry.`
+        });
+    } else {
+        toast({
+            variant: 'destructive',
+            title: "Vehicle Not Recognized",
+            description: `Vehicle number ${vehicleNumber} is not registered for ${vendor.name}. Please select from the list.`
+        });
+    }
+  }
+
+  return (
+    <>
+      <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
+              <FormField
+                  control={form.control}
+                  name="vehicleNumber"
+                  render={({ field }) => (
+                      <FormItem>
+                          <FormLabel>Vehicle Number</FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl>
+                                  <SelectTrigger>
+                                      <SelectValue placeholder="Select a vehicle" />
+                                  </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                  {vendor.vehicleNumbers.length > 0 ? vendor.vehicleNumbers.map(v => (
+                                      <SelectItem key={v} value={v}>{v}</SelectItem>
+                                  )) : <SelectItem value="" disabled>No vehicles registered</SelectItem>}
+                              </SelectContent>
+                          </Select>
+                          <FormMessage />
+                      </FormItem>
+                  )}
+              />
+              
+              <FormField
+                  control={form.control}
+                  name="loadNumbers"
+                  render={({ field }) => (
+                  <FormItem>
+                      <FormLabel>Number of Loads</FormLabel>
+                      <FormControl>
+                      <Input type="number" step="0.1" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                  </FormItem>
+                  )}
+              />
+
+              <FormItem>
+                  <FormLabel>Loading Times</FormLabel>
+                  <div className="space-y-2">
+                  {fields.map((field, index) => (
+                      <div key={field.id} className="flex items-center space-x-2">
+                      <FormField
+                          control={form.control}
+                          name={`timings.${index}.hour`}
+                          render={({ field }) => (
+                          <FormItem>
+                              <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
+                              <SelectContent>{hoursOptions.map(h => <SelectItem key={h} value={h}>{h}</SelectItem>)}</SelectContent>
+                              </Select>
+                          </FormItem>
+                          )}
+                      />
+                      <FormField
+                          control={form.control}
+                          name={`timings.${index}.minute`}
+                          render={({ field }) => (
+                          <FormItem>
+                              <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
+                              <SelectContent>{minutesOptions.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+                              </Select>
+                          </FormItem>
+                          )}
+                      />
+                      <FormField
+                          control={form.control}
+                          name={`timings.${index}.period`}
+                          render={({ field }) => (
+                          <FormItem>
+                              <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
+                              <SelectContent>
+                                  <SelectItem value="AM">AM</SelectItem>
+                                  <SelectItem value="PM">PM</SelectItem>
+                              </SelectContent>
+                              </Select>
+                          </FormItem>
+                          )}
+                      />
+                      <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={fields.length <= 1}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                      </div>
+                  ))}
+                  </div>
+                  <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => append({ hour: '08', minute: '00', period: 'AM' })}>
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  Add Time
+                  </Button>
+                  <FormMessage>{form.formState.errors.timings?.message || form.formState.errors.timings?.root?.message}</FormMessage>
+              </FormItem>
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" className="w-full" onClick={() => setIsCameraOpen(true)}>
+                    <Camera className="mr-2 h-4 w-4" />
+                    Camera Entry
                 </Button>
-                <FormMessage>{form.formState.errors.timings?.message || form.formState.errors.timings?.root?.message}</FormMessage>
-            </FormItem>
-            <Button type="submit" className="w-full">Submit Today's Entry</Button>
-        </form>
-    </Form>
+                <Button type="submit" className="w-full">Submit Manual Entry</Button>
+              </div>
+          </form>
+      </Form>
+      <CameraEntryDialog 
+        isOpen={isCameraOpen}
+        setIsOpen={setIsCameraOpen}
+        onCapture={(vehicleNumber, _) => handleCameraCapture(vehicleNumber)}
+      />
+    </>
   )
 }
 
@@ -382,3 +418,5 @@ export default function VendorPortal({ vendors, entries, setEntries }: VendorPor
     </div>
   );
 }
+
+    
