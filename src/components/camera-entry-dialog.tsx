@@ -142,7 +142,7 @@ export default function CameraEntryDialog({ isOpen, setIsOpen, onCapture }: Came
           <Button 
             type="button" 
             onClick={handleCapture} 
-            disabled={isProcessing || !hasCameraPermission}
+            disabled={isProcessing || hasCameraPermission !== true}
           >
             {isProcessing ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
